@@ -9,4 +9,4 @@ Icon=appRpnCalcQuick
 Categories=Utility;Calculator;Qt;
 Terminal=false
 StartupNotify=true
-X-AppVersion=0.9.0
+X-AppVersion=1.0.0

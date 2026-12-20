@@ -18,8 +18,8 @@ int main(int argc, char *argv[])
     QGuiApplication::setDesktopFileName("appRpnCalcQuick");
     QCoreApplication::setOrganizationName("marek2001");
     QCoreApplication::setApplicationName("RpnCalcQuick");
-    QCoreApplication::setApplicationVersion("0.9.0");
-    qmlRegisterType<RpnEngine>("RpnCalc.Backend", 0, 9, "RpnEngine");
+    QCoreApplication::setApplicationVersion("1.0.0");
+    qmlRegisterType<RpnEngine>("RpnCalc.Backend", 1, 0, "RpnEngine");
 
     QQmlApplicationEngine engine;
     // engine.load(QUrl(QStringLiteral("qrc:/qt/qml/RpnCalc/Main.qml")));

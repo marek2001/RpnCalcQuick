@@ -1,6 +1,7 @@
 #include "rpnengine.h"
 #include <QLocale>
 #include <cmath>
+#include <numbers>
 #include <QSettings>
 
 QString RpnEngine::topAsString() const
@@ -109,15 +110,15 @@ void RpnEngine::mul()
 void RpnEngine::div()
 {
     if (!require(2)) return;
-    saveState();
-    double a,b; pop2(a,b);
+    double b = 0.0;
+    m_model.peek(0, b);
     if (b == 0.0) {
-        m_model.push(a); m_model.push(b);
-        if (!m_undoStack.isEmpty()) m_undoStack.removeLast();
-        emit canUndoChanged();
         error("Division by zero.");
         return;
     }
+    saveState();
+    double a = 0.0;
+    pop2(a, b);
     m_model.push(a / b);
     appendHistoryLine(QString("%1 %2 / -> %3").arg(a).arg(b).arg(topAsString()));
 }
@@ -134,26 +135,22 @@ void RpnEngine::pow()
 void RpnEngine::root()
 {
     if (!require(2)) return;
-    saveState();
-    double base, degree; 
-    pop2(base, degree); 
+    double base = 0.0, degree = 0.0;
+    m_model.peek(1, base);
+    m_model.peek(0, degree);
 
     if (degree == 0.0) {
-        m_model.push(base); m_model.push(degree);
-        if (!m_undoStack.isEmpty()) m_undoStack.removeLast();
-        emit canUndoChanged();
         error("Root degree cannot be 0.");
         return;
     }
-    double result = std::pow(base, 1.0 / degree);
+    const double result = std::pow(base, 1.0 / degree);
     if (!std::isfinite(result)) {
-        m_model.push(base); m_model.push(degree);
-        if (!m_undoStack.isEmpty()) m_undoStack.removeLast();
-        emit canUndoChanged();
         error("Invalid root result.");
         return;
     }
 
+    saveState();
+    pop2(base, degree);
     m_model.push(result);
     appendHistoryLine(QString("%2 %1 root -> %3").arg(base).arg(degree).arg(topAsString()));
 }
@@ -188,20 +185,14 @@ void RpnEngine::neg()
 void RpnEngine::reciprocal()
 {
     if (!require(1)) return;
-    
-    // Check 0 before saveState logic? 
-    // Usually saveState first, then logic. But let's check first to avoid bad states.
-    // However, to be safe:
-    saveState();
-    double x; m_model.pop(x);
-    
+    double x = 0.0;
+    m_model.peek(0, x);
     if (x == 0.0) {
-        m_model.push(x);
-        if (!m_undoStack.isEmpty()) m_undoStack.removeLast();
-        emit canUndoChanged();
         error("Division by zero (1/x).");
         return;
     }
+    saveState();
+    m_model.pop(x);
     m_model.push(1.0 / x);
     appendHistoryLine(QString("1/%1 -> %2").arg(x).arg(topAsString()));
 }
@@ -233,51 +224,42 @@ void RpnEngine::clearAll()
 void RpnEngine::pushPi()
 {
     saveState();
-    m_model.push(M_PI);
+    m_model.push(std::numbers::pi);
     appendHistoryLine(QString("push pi -> %1").arg(topAsString()));
 }
 
 void RpnEngine::pushE()
 {
     saveState();
-    m_model.push(M_E);
+    m_model.push(std::numbers::e);
     appendHistoryLine(QString("push e -> %1").arg(topAsString()));
 }
 
 bool RpnEngine::modifyStackValue(int row, const QString &text)
 {
-    // 1. Get OLD value
-    QModelIndex idx = m_model.index(row);
-    QString oldValue = m_model.data(idx, RpnStackModel::ValueRole).toString();
+    if (row < 0 || row >= m_model.rowCount())
+        return false;
 
-    // 2. Save Undo state
+    bool ok = false;
+    RpnStackModel::parseInput(text, &ok);
+    if (!ok)
+        return false;
+
+    const QModelIndex idx = m_model.index(row);
+    const QString oldValue = m_model.data(idx, RpnStackModel::ValueRole).toString();
+
     saveState();
-
-    // 3. Try to change value
-    bool success = m_model.setValueAt(row, text);
-
-    if (success) {
-        // --- SUCCESS ---
-        
-        // Clear Redo
-        m_redoStack.clear();
-        emit canUndoChanged();
-        emit canRedoChanged();
-
-        // 4. Get NEW value
-        QString newValue = m_model.data(idx, RpnStackModel::ValueRole).toString();
-
-        // 5. Use the same function as other operations (appendHistoryLine)
-        // This ensures the entry goes to the TOP of the list
-        appendHistoryLine(QStringLiteral("%1 edit -> %2").arg(oldValue, newValue));
-
-    } else {
+    if (!m_model.setValueAt(row, text)) {
         if (!m_undoStack.isEmpty()) {
-            m_undoStack.pop_back(); 
+            m_undoStack.pop_back();
+            emit canUndoChanged();
         }
+        return false;
     }
 
-    return success;
+    const QString newValue = m_model.data(idx, RpnStackModel::ValueRole).toString();
+    appendHistoryLine(QStringLiteral("%1 edit -> %2").arg(oldValue, newValue));
+    return true;
 }
 
 // --- STATE & SETTINGS ---

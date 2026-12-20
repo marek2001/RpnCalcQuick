@@ -111,7 +111,7 @@ QString RpnStackModel::formatValue(double v) const
         }
         case Engineering: {
             int exp = static_cast<int>(std::floor(std::log10(absV)));
-            exp = (exp / 3) * 3; // Round exponent to multiple of 3
+            exp = static_cast<int>(std::floor(exp / 3.0)) * 3; // Floor exponent to multiple of 3
             double mant = v / std::pow(10.0, exp);
 
             // [FIX] Calculate "budget" of digits for mantissa
@@ -197,6 +197,13 @@ bool RpnStackModel::pop(double &v)
     beginRemoveRows(QModelIndex(), 0, 0);
     v = m_stack.takeFirst();
     endRemoveRows();
+    return true;
+}
+
+bool RpnStackModel::peek(int offset, double &v) const
+{
+    if (offset < 0 || offset >= m_stack.size()) return false;
+    v = m_stack[offset];
     return true;
 }
 

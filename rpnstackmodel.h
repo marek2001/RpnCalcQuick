@@ -30,6 +30,7 @@ public:
     bool has(int n) const;
     void push(double v);
     bool pop(double &v);
+    bool peek(int offset, double &v) const;
     bool dupTop();
     bool swapTop();
     bool dropTop();

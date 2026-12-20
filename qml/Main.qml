@@ -70,7 +70,23 @@ ApplicationWindow {
             Action { text: "Engineering"; checkable: true; checked: rpn.formatMode === 1;
                 ActionGroup.group: fmtGroupQQC; onTriggered: rpn.formatMode = 1 }
             Action { text: "Simple";      checkable: true; checked: rpn.formatMode === 2;
-                ActionGroup.group: fmtGroupQQC; onTriggered: rpn.formatMode = 2 }
+                ActionGroup.group: fmtGroupQQC; onTriggered: rpn.formatMode = 2 }            MenuSeparator { }
+            Menu {
+                title: "Precision"
+                ActionGroup { id: precGroupQQC }
+                Action { text: "2";  checkable: true; checked: rpn.precision === 2;
+                    ActionGroup.group: precGroupQQC; onTriggered: rpn.precision = 2 }
+                Action { text: "4";  checkable: true; checked: rpn.precision === 4;
+                    ActionGroup.group: precGroupQQC; onTriggered: rpn.precision = 4 }
+                Action { text: "6";  checkable: true; checked: rpn.precision === 6;
+                    ActionGroup.group: precGroupQQC; onTriggered: rpn.precision = 6 }
+                Action { text: "8";  checkable: true; checked: rpn.precision === 8;
+                    ActionGroup.group: precGroupQQC; onTriggered: rpn.precision = 8 }
+                Action { text: "10"; checkable: true; checked: rpn.precision === 10;
+                    ActionGroup.group: precGroupQQC; onTriggered: rpn.precision = 10 }
+                Action { text: "15"; checkable: true; checked: rpn.precision === 15;
+                    ActionGroup.group: precGroupQQC; onTriggered: rpn.precision = 15 }
+            }
         }
         Menu {
             title: "History"
@@ -104,7 +120,23 @@ ApplicationWindow {
                 Native.MenuItem { text: "Engineering"; checkable: true; checked: rpn.formatMode === 1;
                     group: fmtGroupNative; onTriggered: rpn.formatMode = 1 }
                 Native.MenuItem { text: "Simple";      checkable: true; checked: rpn.formatMode === 2;
-                    group: fmtGroupNative; onTriggered: rpn.formatMode = 2 }
+                    group: fmtGroupNative; onTriggered: rpn.formatMode = 2 }                Native.MenuSeparator { }
+                Native.Menu {
+                    title: "Precision"
+                    Native.MenuItemGroup { id: precGroupNative; exclusive: true }
+                    Native.MenuItem { text: "2";  checkable: true; checked: rpn.precision === 2;
+                        group: precGroupNative; onTriggered: rpn.precision = 2 }
+                    Native.MenuItem { text: "4";  checkable: true; checked: rpn.precision === 4;
+                        group: precGroupNative; onTriggered: rpn.precision = 4 }
+                    Native.MenuItem { text: "6";  checkable: true; checked: rpn.precision === 6;
+                        group: precGroupNative; onTriggered: rpn.precision = 6 }
+                    Native.MenuItem { text: "8";  checkable: true; checked: rpn.precision === 8;
+                        group: precGroupNative; onTriggered: rpn.precision = 8 }
+                    Native.MenuItem { text: "10"; checkable: true; checked: rpn.precision === 10;
+                        group: precGroupNative; onTriggered: rpn.precision = 10 }
+                    Native.MenuItem { text: "15"; checkable: true; checked: rpn.precision === 15;
+                        group: precGroupNative; onTriggered: rpn.precision = 15 }
+                }
             }
             Native.Menu {
                 title: "History"

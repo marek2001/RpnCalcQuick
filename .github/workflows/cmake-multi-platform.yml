@@ -14,7 +14,7 @@ jobs:
   # ==========================================
   # 1. WINDOWS
   # ==========================================
-   windows:
+  windows:
     name: 🪟 Windows (Exe/Zip)
     runs-on: windows-2022
     steps:

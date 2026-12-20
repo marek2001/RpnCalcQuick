@@ -88,6 +88,13 @@ Pre-built binaries are available on the [Releases page](https://github.com/marek
 
 ### Arch Linux
 
+**From the AUR ([`rpncalcquick-git`](https://aur.archlinux.org/packages/rpncalcquick-git)):**
+```bash
+yay -S rpncalcquick-git
+# or
+paru -S rpncalcquick-git
+```
+
 **From the release package:**
 1. Download the `rpncalcquick-git-*.pkg.tar.zst` file from the latest release.
 2. Install it with `pacman`:
@@ -154,4 +161,4 @@ To calculate $\sqrt{2}$:
 
 ## License
 
-[GPL v3](LICENSE)
+[GPL-3.0-or-later](LICENSE)

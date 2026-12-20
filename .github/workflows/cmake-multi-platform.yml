@@ -14,28 +14,21 @@ jobs:
   # ==========================================
   # 1. WINDOWS
   # ==========================================
-  windows:
+   windows:
     name: 🪟 Windows (Exe/Zip)
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
 
       - name: Install Qt
-        uses: jurplel/install-qt-action@v3
+        uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.0'
           host: 'windows'
           target: 'desktop'
           arch: 'win64_msvc2022_64'
+          modules: 'qt5compat qtshadertools'
           cache: true
-          # Don't install modules here - will add them separately
-
-      - name: Install Qt Addons (Qt5Compat)
-        shell: bash
-        run: |
-          pip install 'aqtinstall>=3.1,<4.0'
-          # Use install-module instead of install-qt to add modules to existing installation
-          python -m aqt install-qt windows desktop 6.8.0 win64_msvc2022_64 --outputdir D:\a\RpnCalcQuick\Qt
 
       - name: Configure & Build
         run: |

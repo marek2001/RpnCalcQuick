@@ -15,7 +15,8 @@ Designed to be lightweight and keyboard-friendly, it fits perfectly on your desk
 
 ### Core Functionality
 * **RPN Logic:** Classic stack-based calculation method (no parentheses needed).
-* **Dynamic Stack:** View calculations in real-time. Supports scrolling, moving items, removing entries, **swap** (`x↔y`), **roll** (`roll↓`/`roll↑`), and **LASTx**.
+* **Dynamic Stack:** View calculations in real-time. Supports scrolling, moving items, removing entries, **swap** (`x↔y`), **roll** (`roll↓`/`roll↑`), and **LASTx** (with live value preview in tooltip).
+* **Stack Aggregations & Memory:** One-click `Σ` (sum), `avg`, `min`, `max`, physics constants (`c`, `h`, `G`, `Nₐ`, `kB`, `g`), and persistent memory registers (`M0`–`M9` with `STO`/`RCL`/`CLR`) via the `Stack` menu.
 * **Undo / Redo:** Full undo/redo support across operations, constants, in-place stack edits, moves, and removals.
 * **Precision Control:**
     * **Scientific:** Standard scientific notation (e.g., `1.23 * 10^5`; omits `* 10^0` when exponent is `0`).
@@ -26,8 +27,9 @@ Designed to be lightweight and keyboard-friendly, it fits perfectly on your desk
 ### User Interface & Desktop Integration
 * **Structured History Log:** Scrollable list of recent operations (up to 200 entries) with error highlighting and **double-click to push a result back** onto the stack.
 * **Clipboard Support:** Copy the selected (or top) stack item with `Ctrl+C` and paste numbers directly with `Ctrl+V`.
-* **Always on Top:** Keep the calculator above other windows via `View → Always on Top`.
-* **Session Persistence:** Automatically restores your stack, history, `LASTx`, notation, precision, window size/position, and split ratio.
+* **Theme & Window Options:** Switch between **System / Light / Dark** themes and toggle **Always on Top** via the `View` menu.
+* **In-App Shortcuts Guide:** Open `Help → Keyboard Shortcuts` for a quick reference cheat-sheet.
+* **Session Persistence:** Automatically restores your stack, memory registers, history, `LASTx`, notation, precision, theme, window size/position, and split ratio.
 
 ### Advanced Interaction
 * **Stack Manipulation:**

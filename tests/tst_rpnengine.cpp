@@ -213,6 +213,84 @@ private slots:
         QVERIFY(!engine.alwaysOnTop());
         engine.setAlwaysOnTop(true);
         QVERIFY(engine.alwaysOnTop());
+
+        QCOMPARE(engine.themeMode(), 0);
+        engine.setThemeMode(2);
+        QCOMPARE(engine.themeMode(), 2);
+        engine.setThemeMode(99);
+        QCOMPARE(engine.themeMode(), 2); // ignores invalid mode
+    }
+
+    void memoryRegisters()
+    {
+        RpnEngine engine;
+        QSignalSpy errorSpy(&engine, &RpnEngine::errorOccurred);
+        QVERIFY(!engine.recallMemory(0));
+        QCOMPARE(errorSpy.count(), 1);
+
+        QVERIFY(engine.enter("42"));
+        QVERIFY(engine.storeMemory(3));
+        engine.clearAll();
+        QCOMPARE(engine.stackModel()->rowCount(), 0);
+
+        QVERIFY(engine.recallMemory(3));
+        QCOMPARE(engine.topAsString(), QStringLiteral("42"));
+
+        const QVariantList summary = engine.memorySummary();
+        QCOMPARE(summary.size(), 10);
+        QVERIFY(summary[3].toMap().value("hasValue").toBool());
+        QCOMPARE(summary[3].toMap().value("display").toString(), QStringLiteral("42"));
+
+        engine.clearMemory(3);
+        QVERIFY(!engine.memorySummary()[3].toMap().value("hasValue").toBool());
+
+        QVERIFY(engine.storeMemory(0));
+        QVERIFY(engine.storeMemory(1));
+        engine.clearAllMemory();
+        QVERIFY(!engine.memorySummary()[0].toMap().value("hasValue").toBool());
+        QVERIFY(!engine.memorySummary()[1].toMap().value("hasValue").toBool());
+    }
+
+    void stackAggregations()
+    {
+        RpnEngine engine;
+        QVERIFY(engine.enter("2"));
+        QVERIFY(engine.enter("4"));
+        QVERIFY(engine.enter("6"));
+        QVERIFY(engine.enter("8"));
+
+        engine.sumStack();
+        QCOMPARE(engine.stackModel()->rowCount(), 1);
+        QCOMPARE(engine.topAsString(), QStringLiteral("20"));
+        QCOMPARE(engine.lastXDisplay(), QStringLiteral("8"));
+        engine.undo();
+        QCOMPARE(engine.stackModel()->rowCount(), 4);
+
+        engine.avgStack();
+        QCOMPARE(engine.topAsString(), QStringLiteral("5"));
+        engine.undo();
+
+        engine.minStack();
+        QCOMPARE(engine.topAsString(), QStringLiteral("2"));
+        engine.undo();
+
+        engine.maxStack();
+        QCOMPARE(engine.topAsString(), QStringLiteral("8"));
+    }
+
+    void physicsConstants()
+    {
+        RpnEngine engine;
+        engine.setFormatMode(RpnStackModel::Simple);
+        engine.pushConstant("g");
+        QCOMPARE(engine.topAsString(), QStringLiteral("9.80665"));
+
+        engine.pushConstant("c");
+        QCOMPARE(engine.topAsString(), QStringLiteral("299792458"));
+
+        QSignalSpy errorSpy(&engine, &RpnEngine::errorOccurred);
+        engine.pushConstant("unknown");
+        QCOMPARE(errorSpy.count(), 1);
     }
 };
 

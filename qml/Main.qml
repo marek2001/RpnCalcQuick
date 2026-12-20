@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 import Qt.labs.platform as Native
 import RpnCalc.Backend
 import QtQml
@@ -15,6 +16,18 @@ ApplicationWindow {
     maximumWidth: 800
     maximumHeight: 1200
     flags: rpn.alwaysOnTop ? (Qt.Window | Qt.WindowStaysOnTopHint) : Qt.Window
+
+    SystemPalette { id: sysPalette }
+
+    palette.window:          rpn.themeMode === 2 ? "#2b2b2b" : (rpn.themeMode === 1 ? "#f4f4f4" : sysPalette.window)
+    palette.windowText:      rpn.themeMode === 2 ? "#eaeaea" : (rpn.themeMode === 1 ? "#1a1a1a" : sysPalette.windowText)
+    palette.base:            rpn.themeMode === 2 ? "#1e1e1e" : (rpn.themeMode === 1 ? "#ffffff" : sysPalette.base)
+    palette.text:            rpn.themeMode === 2 ? "#f0f0f0" : (rpn.themeMode === 1 ? "#1a1a1a" : sysPalette.text)
+    palette.button:          rpn.themeMode === 2 ? "#3a3a3a" : (rpn.themeMode === 1 ? "#e6e6e6" : sysPalette.button)
+    palette.buttonText:      rpn.themeMode === 2 ? "#f0f0f0" : (rpn.themeMode === 1 ? "#1a1a1a" : sysPalette.buttonText)
+    palette.mid:             rpn.themeMode === 2 ? "#555555" : (rpn.themeMode === 1 ? "#c2c2c2" : sysPalette.mid)
+    palette.highlight:       rpn.themeMode === 2 ? "#3d78b2" : (rpn.themeMode === 1 ? "#2f6fb3" : sysPalette.highlight)
+    palette.highlightedText: rpn.themeMode === 2 ? "#ffffff" : (rpn.themeMode === 1 ? "#ffffff" : sysPalette.highlightedText)
 
     RpnEngine {
         id: rpn
@@ -105,6 +118,25 @@ ApplicationWindow {
             }
         }
         Menu {
+            title: "Stack"
+            Action { text: "Sum (Σ)"; enabled: ui.stackCount > 0; onTriggered: rpn.sumStack() }
+            Action { text: "Average (avg)"; enabled: ui.stackCount > 0; onTriggered: rpn.avgStack() }
+            Action { text: "Min"; enabled: ui.stackCount > 0; onTriggered: rpn.minStack() }
+            Action { text: "Max"; enabled: ui.stackCount > 0; onTriggered: rpn.maxStack() }
+            MenuSeparator { }
+            Action { text: "Memory Registers…"; onTriggered: memoryDialog.open() }
+            MenuSeparator { }
+            Menu {
+                title: "Constants"
+                Action { text: "c (Speed of light)"; onTriggered: rpn.pushConstant("c") }
+                Action { text: "h (Planck constant)"; onTriggered: rpn.pushConstant("h") }
+                Action { text: "G (Gravitational constant)"; onTriggered: rpn.pushConstant("G") }
+                Action { text: "Nₐ (Avogadro constant)"; onTriggered: rpn.pushConstant("NA") }
+                Action { text: "kB (Boltzmann constant)"; onTriggered: rpn.pushConstant("kB") }
+                Action { text: "g (Standard gravity)"; onTriggered: rpn.pushConstant("g") }
+            }
+        }
+        Menu {
             title: "History"
             Action { text: "Clear history"; onTriggered: rpn.clearHistory() }
         }
@@ -119,9 +151,22 @@ ApplicationWindow {
         Menu {
             title: "View"
             Action { text: "Always on Top"; checkable: true; checked: rpn.alwaysOnTop; onTriggered: rpn.alwaysOnTop = !rpn.alwaysOnTop }
+            MenuSeparator { }
+            Menu {
+                title: "Theme"
+                ActionGroup { id: themeGroupQQC }
+                Action { text: "System"; checkable: true; checked: rpn.themeMode === 0;
+                    ActionGroup.group: themeGroupQQC; onTriggered: rpn.themeMode = 0 }
+                Action { text: "Light"; checkable: true; checked: rpn.themeMode === 1;
+                    ActionGroup.group: themeGroupQQC; onTriggered: rpn.themeMode = 1 }
+                Action { text: "Dark"; checkable: true; checked: rpn.themeMode === 2;
+                    ActionGroup.group: themeGroupQQC; onTriggered: rpn.themeMode = 2 }
+            }
         }
         Menu {
             title: "Help"
+            Action { text: "Keyboard Shortcuts"; onTriggered: shortcutsDialog.open() }
+            MenuSeparator { }
             Action { text: "Open GitHub Repository";
                 onTriggered: Qt.openUrlExternally("https://github.com/marek2001/RpnCalcQuick/") }
             Action { text: "Instructions";
@@ -162,6 +207,25 @@ ApplicationWindow {
                 }
             }
             Native.Menu {
+                title: "Stack"
+                Native.MenuItem { text: "Sum (Σ)"; enabled: ui.stackCount > 0; onTriggered: rpn.sumStack() }
+                Native.MenuItem { text: "Average (avg)"; enabled: ui.stackCount > 0; onTriggered: rpn.avgStack() }
+                Native.MenuItem { text: "Min"; enabled: ui.stackCount > 0; onTriggered: rpn.minStack() }
+                Native.MenuItem { text: "Max"; enabled: ui.stackCount > 0; onTriggered: rpn.maxStack() }
+                Native.MenuSeparator { }
+                Native.MenuItem { text: "Memory Registers…"; onTriggered: memoryDialog.open() }
+                Native.MenuSeparator { }
+                Native.Menu {
+                    title: "Constants"
+                    Native.MenuItem { text: "c (Speed of light)"; onTriggered: rpn.pushConstant("c") }
+                    Native.MenuItem { text: "h (Planck constant)"; onTriggered: rpn.pushConstant("h") }
+                    Native.MenuItem { text: "G (Gravitational constant)"; onTriggered: rpn.pushConstant("G") }
+                    Native.MenuItem { text: "Nₐ (Avogadro constant)"; onTriggered: rpn.pushConstant("NA") }
+                    Native.MenuItem { text: "kB (Boltzmann constant)"; onTriggered: rpn.pushConstant("kB") }
+                    Native.MenuItem { text: "g (Standard gravity)"; onTriggered: rpn.pushConstant("g") }
+                }
+            }
+            Native.Menu {
                 title: "History"
                 Native.MenuItem { text: "Clear history"; onTriggered: rpn.clearHistory() }
             }
@@ -180,9 +244,22 @@ ApplicationWindow {
                 title: "View"
                 Native.MenuItem { text: "Always on Top"; checkable: true; checked: rpn.alwaysOnTop;
                     onTriggered: rpn.alwaysOnTop = !rpn.alwaysOnTop }
+                Native.MenuSeparator { }
+                Native.Menu {
+                    title: "Theme"
+                    Native.MenuItemGroup { id: themeGroupNative; exclusive: true }
+                    Native.MenuItem { text: "System"; checkable: true; checked: rpn.themeMode === 0;
+                        group: themeGroupNative; onTriggered: rpn.themeMode = 0 }
+                    Native.MenuItem { text: "Light"; checkable: true; checked: rpn.themeMode === 1;
+                        group: themeGroupNative; onTriggered: rpn.themeMode = 1 }
+                    Native.MenuItem { text: "Dark"; checkable: true; checked: rpn.themeMode === 2;
+                        group: themeGroupNative; onTriggered: rpn.themeMode = 2 }
+                }
             }
             Native.Menu {
                 title: "Help"
+                Native.MenuItem { text: "Keyboard Shortcuts"; onTriggered: shortcutsDialog.open() }
+                Native.MenuSeparator { }
                 Native.MenuItem { text: "Open GitHub Repository";
                     onTriggered: Qt.openUrlExternally("https://github.com/marek2001/RpnCalcQuick/") }
                 Native.MenuItem { text: "Instructions";
@@ -196,8 +273,123 @@ ApplicationWindow {
     Native.MessageDialog {
         id: aboutDialog
         title: "About RPN Calculator"
-        text: "RPN Calculator (Qt Quick)\nBuilt with Qt Quick Controls."
+        text: "RPN Calculator v1.0.0 (Qt Quick)\nBuilt with C++20 and Qt Quick Controls."
         buttons: Native.MessageDialog.Ok
+    }
+
+    Dialog {
+        id: memoryDialog
+        title: "Memory Registers (M0–M9)"
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 24, 340)
+        height: Math.min(parent.height - 60, 440)
+        standardButtons: Dialog.Close
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 8
+
+            ScrollView {
+                id: memoryScroll
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+
+                ColumnLayout {
+                    width: memoryScroll.availableWidth
+                    spacing: 4
+
+                    Repeater {
+                        model: rpn.memorySummary
+                        delegate: RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Label {
+                                text: "M" + modelData.index
+                                font.family: "Monospace"
+                                font.bold: true
+                                Layout.preferredWidth: 28
+                            }
+                            Label {
+                                text: modelData.display
+                                font.family: "Monospace"
+                                opacity: modelData.hasValue ? 1.0 : 0.45
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                            ToolButton {
+                                text: "STO"
+                                enabled: ui.stackCount > 0
+                                onClicked: rpn.storeMemory(modelData.index)
+                            }
+                            ToolButton {
+                                text: "RCL"
+                                enabled: modelData.hasValue
+                                onClicked: rpn.recallMemory(modelData.index)
+                            }
+                            ToolButton {
+                                text: "✕"
+                                enabled: modelData.hasValue
+                                onClicked: rpn.clearMemory(modelData.index)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Button {
+                text: "Clear All Memory"
+                Layout.fillWidth: true
+                onClicked: rpn.clearAllMemory()
+            }
+        }
+    }
+
+    Dialog {
+        id: shortcutsDialog
+        title: "Keyboard Shortcuts"
+        modal: true
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 24, 340)
+        height: Math.min(parent.height - 60, 460)
+        standardButtons: Dialog.Close
+
+        ScrollView {
+            id: shortcutsScroll
+            anchors.fill: parent
+            clip: true
+
+            Text {
+                width: shortcutsScroll.availableWidth
+                color: win.palette.text
+                font.family: "Monospace"
+                font.pointSize: 9
+                wrapMode: Text.Wrap
+                text: [
+                    "0-9, ., ,      Input number",
+                    "Enter/Return   Push / duplicate",
+                    "Backspace      Delete last digit",
+                    "Escape         Clear input buffer",
+                    "+ - * / =      Arithmetic (+ alt: =)",
+                    "^              Power (x^y)",
+                    "Shift+Up/Down  Move selected item",
+                    "F2             Edit selected item",
+                    "Ctrl+Z         Undo",
+                    "Ctrl+Shift+Z   Redo",
+                    "Ctrl+C / V     Copy / Paste",
+                    "",
+                    "--- Single-Key Functions ---",
+                    "n   neg (±)     d   dup",
+                    "w   swap (x↔y)  x   drop",
+                    "[   roll↓       ]   roll↑",
+                    "l   LASTx       i   1/x",
+                    "s   sin         c   cos",
+                    "r   root (x√y)"
+                ].join("\n")
+            }
+        }
     }
 
 
@@ -215,6 +407,7 @@ ApplicationWindow {
         canUndo: rpn.canUndo
         canRedo: rpn.canRedo
         hasLastX: rpn.hasLastX
+        lastXDisplay: rpn.lastXDisplay
         stackRatio: rpn.stackRatio
 
         onInputTextChanged: {

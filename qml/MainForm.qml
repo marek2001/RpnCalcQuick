@@ -20,6 +20,7 @@ Item {
     property bool canUndo: false
     property bool canRedo: false
     property bool hasLastX: false
+    property string lastXDisplay: ""
     property real stackRatio: 0.70
 
     property var stackChangeCallback: null
@@ -315,7 +316,7 @@ Item {
                                 ToolButton { text: "x↔y"; ToolTip.visible: hovered; ToolTip.text: "Swap top two (w)"; Layout.fillWidth: true; enabled: stackList.count >= 2; onClicked: root.swapRequest() }
                                 ToolButton { text: "↓"; ToolTip.visible: hovered; ToolTip.text: "Roll stack down ([)"; Layout.fillWidth: true; enabled: stackList.count >= 2; onClicked: root.rollDownRequest() }
                                 ToolButton { text: "↑"; ToolTip.visible: hovered; ToolTip.text: "Roll stack up (])"; Layout.fillWidth: true; enabled: stackList.count >= 2; onClicked: root.rollUpRequest() }
-                                ToolButton { text: "LX"; ToolTip.visible: hovered; ToolTip.text: "Push LASTx (l)"; Layout.fillWidth: true; enabled: root.hasLastX; onClicked: root.lastXRequest() }
+                                ToolButton { text: "LX"; ToolTip.visible: hovered; ToolTip.text: root.hasLastX ? ("Push LASTx (l): " + root.lastXDisplay) : "Push LASTx (l)"; Layout.fillWidth: true; enabled: root.hasLastX; onClicked: root.lastXRequest() }
                                 Item { Layout.fillHeight: true }
                             }
                         }

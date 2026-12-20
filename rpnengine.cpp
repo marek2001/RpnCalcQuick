@@ -350,6 +350,140 @@ void RpnEngine::pushLastX()
     appendHistoryLine(QString("LASTx -> %1").arg(topAsString()));
 }
 
+QString RpnEngine::lastXDisplay() const
+{
+    if (!m_hasLastX) return QString();
+    return m_model.formatValue(m_lastX);
+}
+
+QVariantList RpnEngine::memorySummary() const
+{
+    QVariantList result;
+    result.reserve(kMemorySlots);
+    for (int i = 0; i < kMemorySlots; ++i) {
+        QVariantMap entry;
+        entry.insert(QStringLiteral("index"), i);
+        entry.insert(QStringLiteral("hasValue"), m_memorySet[i]);
+        entry.insert(QStringLiteral("display"), m_memorySet[i] ? m_model.formatValue(m_memoryValues[i]) : QStringLiteral("empty"));
+        result.push_back(entry);
+    }
+    return result;
+}
+
+void RpnEngine::sumStack()
+{
+    if (!require(1)) return;
+    const QVector<double> snap = m_model.snapshot();
+    double sum = 0.0;
+    for (double v : snap) sum += v;
+    if (!std::isfinite(sum)) {
+        error("Overflow / invalid sum result.");
+        return;
+    }
+    saveState();
+    setLastX(snap.first());
+    m_model.clearAll();
+    m_model.push(sum);
+    appendHistoryLine(QStringLiteral("sum(%1 items) -> %2").arg(snap.size()).arg(topAsString()));
+}
+
+void RpnEngine::avgStack()
+{
+    if (!require(1)) return;
+    const QVector<double> snap = m_model.snapshot();
+    double sum = 0.0;
+    for (double v : snap) sum += v;
+    const double avg = sum / static_cast<double>(snap.size());
+    if (!std::isfinite(avg)) {
+        error("Overflow / invalid avg result.");
+        return;
+    }
+    saveState();
+    setLastX(snap.first());
+    m_model.clearAll();
+    m_model.push(avg);
+    appendHistoryLine(QStringLiteral("avg(%1 items) -> %2").arg(snap.size()).arg(topAsString()));
+}
+
+void RpnEngine::minStack()
+{
+    if (!require(1)) return;
+    const QVector<double> snap = m_model.snapshot();
+    double best = snap.first();
+    for (double v : snap) {
+        if (v < best) best = v;
+    }
+    saveState();
+    setLastX(snap.first());
+    m_model.clearAll();
+    m_model.push(best);
+    appendHistoryLine(QStringLiteral("min(%1 items) -> %2").arg(snap.size()).arg(topAsString()));
+}
+
+void RpnEngine::maxStack()
+{
+    if (!require(1)) return;
+    const QVector<double> snap = m_model.snapshot();
+    double best = snap.first();
+    for (double v : snap) {
+        if (v > best) best = v;
+    }
+    saveState();
+    setLastX(snap.first());
+    m_model.clearAll();
+    m_model.push(best);
+    appendHistoryLine(QStringLiteral("max(%1 items) -> %2").arg(snap.size()).arg(topAsString()));
+}
+
+bool RpnEngine::storeMemory(int slot)
+{
+    if (slot < 0 || slot >= kMemorySlots) return false;
+    if (!require(1)) return false;
+    double v = 0.0;
+    m_model.peek(0, v);
+    m_memoryValues[slot] = v;
+    m_memorySet[slot] = true;
+    emit memoryChanged();
+    appendHistoryLine(QStringLiteral("STO M%1 -> %2").arg(slot).arg(m_model.formatValue(v)));
+    return true;
+}
+
+bool RpnEngine::recallMemory(int slot)
+{
+    if (slot < 0 || slot >= kMemorySlots) return false;
+    if (!m_memorySet[slot]) {
+        error(QStringLiteral("Memory slot M%1 is empty.").arg(slot));
+        return false;
+    }
+    saveState();
+    m_model.push(m_memoryValues[slot]);
+    appendHistoryLine(QStringLiteral("RCL M%1 -> %2").arg(slot).arg(topAsString()));
+    return true;
+}
+
+void RpnEngine::clearMemory(int slot)
+{
+    if (slot < 0 || slot >= kMemorySlots) return;
+    if (!m_memorySet[slot]) return;
+    m_memoryValues[slot] = 0.0;
+    m_memorySet[slot] = false;
+    emit memoryChanged();
+    appendHistoryLine(QStringLiteral("CLR M%1").arg(slot));
+}
+
+void RpnEngine::clearAllMemory()
+{
+    bool any = false;
+    for (int i = 0; i < kMemorySlots; ++i) {
+        if (m_memorySet[i]) any = true;
+        m_memoryValues[i] = 0.0;
+        m_memorySet[i] = false;
+    }
+    if (!any) return;
+    emit memoryChanged();
+    appendHistoryLine(QStringLiteral("CLR all memory"));
+}
+
 void RpnEngine::drop()
 {
     if (!m_model.has(1)) { error("Empty stack (drop)."); return; }
@@ -378,6 +512,25 @@ void RpnEngine::pushE()
     saveState();
     m_model.push(std::numbers::e);
     appendHistoryLine(QString("push e -> %1").arg(topAsString()));
+}
+
+void RpnEngine::pushConstant(const QString &name)
+{
+    double value = 0.0;
+    if (name == QStringLiteral("c")) value = 299792458.0;            // m/s (exact)
+    else if (name == QStringLiteral("h")) value = 6.62607015e-34;    // J*s (exact)
+    else if (name == QStringLiteral("G")) value = 6.67430e-11;       // m^3/(kg*s^2)
+    else if (name == QStringLiteral("NA")) value = 6.02214076e23;    // mol^-1 (exact)
+    else if (name == QStringLiteral("kB")) value = 1.380649e-23;     // J/K (exact)
+    else if (name == QStringLiteral("g")) value = 9.80665;           // m/s^2 (exact)
+    else {
+        error(QStringLiteral("Unknown constant: %1").arg(name));
+        return;
+    }
+
+    saveState();
+    m_model.push(value);
+    appendHistoryLine(QStringLiteral("push %1 -> %2").arg(name, topAsString()));
 }
 
 bool RpnEngine::modifyStackValue(int row, const QString &text)
@@ -464,6 +617,8 @@ void RpnEngine::setFormatMode(int mode)
     m_formatMode = mode;
     emit formatModeChanged();
     m_model.setNumberFormat(m_formatMode, m_precision);
+    emit lastXChanged();
+    emit memoryChanged();
 }
 
 void RpnEngine::setPrecision(int p)
@@ -473,6 +628,8 @@ void RpnEngine::setPrecision(int p)
     m_precision = p;
     emit precisionChanged();
     m_model.setNumberFormat(m_formatMode, m_precision);
+    emit lastXChanged();
+    emit memoryChanged();
 }
 
 void RpnEngine::setAlwaysOnTop(bool onTop)
@@ -480,6 +637,14 @@ void RpnEngine::setAlwaysOnTop(bool onTop)
     if (m_alwaysOnTop == onTop) return;
     m_alwaysOnTop = onTop;
     emit alwaysOnTopChanged();
+}
+
+void RpnEngine::setThemeMode(int mode)
+{
+    if (mode < 0 || mode > 2) return;
+    if (m_themeMode == mode) return;
+    m_themeMode = mode;
+    emit themeModeChanged();
 }
 
 void RpnEngine::setStackRatio(double ratio)
@@ -582,7 +747,18 @@ void RpnEngine::saveSessionState() const
     s.setValue("session/precision", m_precision);
     s.setValue("session/lastX", m_lastX);
     s.setValue("session/hasLastX", m_hasLastX);
+
+    QVariantList memVals;
+    QVariantList memFlags;
+    for (int i = 0; i < kMemorySlots; ++i) {
+        memVals.push_back(m_memoryValues[i]);
+        memFlags.push_back(m_memorySet[i]);
+    }
+    s.setValue("session/memoryValues", memVals);
+    s.setValue("session/memorySet", memFlags);
+
     s.setValue("ui/alwaysOnTop", m_alwaysOnTop);
+    s.setValue("ui/themeMode", m_themeMode);
     s.setValue("ui/stackRatio", m_stackRatio);
     s.setValue("ui/windowX", m_windowX);
     s.setValue("ui/windowY", m_windowY);
@@ -596,6 +772,7 @@ void RpnEngine::loadSessionState()
     setFormatMode(s.value("session/formatMode", m_formatMode).toInt());
     setPrecision(s.value("session/precision", m_precision).toInt());
     setAlwaysOnTop(s.value("ui/alwaysOnTop", m_alwaysOnTop).toBool());
+    setThemeMode(s.value("ui/themeMode", m_themeMode).toInt());
     setStackRatio(s.value("ui/stackRatio", m_stackRatio).toDouble());
     setWindowX(s.value("ui/windowX", m_windowX).toInt());
     setWindowY(s.value("ui/windowY", m_windowY).toInt());
@@ -606,6 +783,14 @@ void RpnEngine::loadSessionState()
     QVector<double> snap;
     for (const QVariant &item : list) snap.push_back(item.toDouble());
     m_model.restore(snap);
+
+    const QVariantList memVals = s.value("session/memoryValues").toList();
+    const QVariantList memFlags = s.value("session/memorySet").toList();
+    for (int i = 0; i < kMemorySlots; ++i) {
+        m_memoryValues[i] = (i < memVals.size()) ? memVals[i].toDouble() : 0.0;
+        m_memorySet[i] = (i < memFlags.size()) ? memFlags[i].toBool() : false;
+    }
+    emit memoryChanged();
 
     const bool hasLastX = s.value("session/hasLastX", false).toBool();
     const double lastX = s.value("session/lastX", 0.0).toDouble();

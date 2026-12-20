@@ -1,31 +1,38 @@
 # RpnCalcQuick - RPN Calculator
 
 [![Version](https://img.shields.io/badge/version-1.0-blue.svg)](https://github.com/marek2001/RpnCalcQuick)
+[![Release Pipeline](https://github.com/marek2001/RpnCalcQuick/actions/workflows/cmake-multi-platform.yml/badge.svg)](https://github.com/marek2001/RpnCalcQuick/actions/workflows/cmake-multi-platform.yml)
+[![Latest Release](https://img.shields.io/github/v/release/marek2001/RpnCalcQuick)](https://github.com/marek2001/RpnCalcQuick/releases)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 RpnCalcQuick is a modern Reverse Polish Notation (RPN) calculator built with **C++20** and **Qt 6**. It features a robust Model-View-ViewModel (MVVM) architecture, combining high-performance C++ core logic with a responsive Qt Quick (QML) interface.
 
 Designed to be lightweight and keyboard-friendly, it fits perfectly on your desktop alongside other windows.
 
-![Zrzut ekranu RpnCalcQuick](images/screenshot.png) ![Zrzut ekranu RpnCalcQuick](images/screenshot2.png)
+![RpnCalcQuick screenshot](images/screenshot.png) ![RpnCalcQuick screenshot](images/screenshot2.png)
 
 ## Features
 
 ### Core Functionality
 * **RPN Logic:** Classic stack-based calculation method (no parentheses needed).
-* **Dynamic Stack:** View calculations in real-time. Supports scrolling, moving items, and removing specific entries.
+* **Dynamic Stack:** View calculations in real-time. Supports scrolling, moving items, removing entries, **swap** (`x↔y`), **roll** (`roll↓`/`roll↑`), and **LASTx**.
+* **Undo / Redo:** Full undo/redo support across operations, constants, in-place stack edits, moves, and removals.
 * **Precision Control:**
-    * **Scientific:** Standard scientific notation (e.g., `1.23e+5`).
+    * **Scientific:** Standard scientific notation (e.g., `1.23 * 10^5`; omits `* 10^0` when exponent is `0`).
     * **Engineering:** Exponents are multiples of 3.
     * **Simple:** Standard decimal notation with grouping.
     * Configurable precision limit (protected globally to 15 digits to ensure accuracy).
 
-### User Interface
-* **History Log:** A scrollable text log of all operations (copy-paste ready).
+### User Interface & Desktop Integration
+* **Structured History Log:** Scrollable list of recent operations (up to 200 entries) with error highlighting and **double-click to push a result back** onto the stack.
+* **Clipboard Support:** Copy the selected (or top) stack item with `Ctrl+C` and paste numbers directly with `Ctrl+V`.
+* **Always on Top:** Keep the calculator above other windows via `View → Always on Top`.
+* **Session Persistence:** Automatically restores your stack, history, `LASTx`, notation, precision, window size/position, and split ratio.
 
 ### Advanced Interaction
 * **Stack Manipulation:**
     * **In-Place Editing:** Double-click any item on the stack to edit its value directly.
-    * **Drag & Drop (via Keys):** Move items up/down the stack using keyboard shortcuts.
+    * **Keyboard Reordering:** Move items up/down the stack using `Shift+Up` / `Shift+Down`.
 * **Smart Input:** Intelligent keypad that adapts to window size.
 
 ## Keyboard Shortcuts
@@ -36,7 +43,8 @@ RpnCalcQuick is designed to be used without a mouse.
 | :--- | :--- |
 | **0-9, . ,** | Input numbers |
 | **Enter / Return** | Push to Stack / Duplicate (if input empty) |
-| **Backspace** | Delete last digit / Drop item |
+| **Backspace** | Delete last digit in input buffer |
+| **Escape** | Clear current input buffer |
 | **+, -, *, /** | Arithmetic Operations |
 | **=** | Add (Alternative for +) |
 | **^** | Power ($x^y$) |
@@ -63,6 +71,45 @@ RpnCalcQuick is designed to be used without a mouse.
 | **s** | `sin` | Sine |
 | **c** | `cos` | Cosine |
 | **r** | `root` | N-th Root ($x\sqrt{y}$) |
+
+## Installation
+
+Pre-built binaries are available on the [Releases page](https://github.com/marek2001/RpnCalcQuick/releases).
+
+### AppImage (Linux – Universal)
+
+1. Download the `*.AppImage` file from the latest release.
+2. Make it executable and run it:
+   ```bash
+   chmod +x RpnCalcQuick*.AppImage
+   ./RpnCalcQuick*.AppImage
+   ```
+   *(If your system does not have FUSE installed, run it with `--appimage-extract-and-run`.)*
+
+### Arch Linux
+
+**From the release package:**
+1. Download the `rpncalcquick-git-*.pkg.tar.zst` file from the latest release.
+2. Install it with `pacman`:
+   ```bash
+   sudo pacman -U rpncalcquick-git-*.pkg.tar.zst
+   ```
+
+**Or build directly from `PKGBUILD`:**
+```bash
+git clone https://github.com/marek2001/RpnCalcQuick.git
+cd RpnCalcQuick
+makepkg -si
+```
+
+Once installed, launch it from your application menu (**RpnCalcQuick**) or run `appRpnCalcQuick`.
+
+### Windows
+
+1. Download `RpnCalcQuick-Windows.zip` from the latest release.
+2. Extract the ZIP archive to a folder of your choice.
+3. Run `appRpnCalcQuick.exe` inside the extracted folder.
+   *(Keep all bundled `.dll` files and subfolders next to the `.exe`.)*
 
 ## Requirements
 

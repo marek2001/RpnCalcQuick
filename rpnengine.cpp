@@ -109,7 +109,7 @@ bool RpnEngine::enter(const QString &text)
 {
     bool ok = false;
     // Use unified parser
-    const double v = RpnStackModel::parseInput(text, &ok);
+    const double v = RpnStackModel::parseInput(text, &ok, m_numberBase);
 
     if (!ok) {
         if (!text.trimmed().isEmpty()) {
@@ -539,7 +539,7 @@ bool RpnEngine::modifyStackValue(int row, const QString &text)
         return false;
 
     bool ok = false;
-    RpnStackModel::parseInput(text, &ok);
+    RpnStackModel::parseInput(text, &ok, m_numberBase);
     if (!ok)
         return false;
 
@@ -628,6 +628,17 @@ void RpnEngine::setPrecision(int p)
     m_precision = p;
     emit precisionChanged();
     m_model.setNumberFormat(m_formatMode, m_precision);
+    emit lastXChanged();
+    emit memoryChanged();
+}
+
+void RpnEngine::setNumberBase(int base)
+{
+    if (base < 0 || base > 3) return;
+    if (m_numberBase == base) return;
+    m_numberBase = base;
+    emit numberBaseChanged();
+    m_model.setNumberBase(m_numberBase);
     emit lastXChanged();
     emit memoryChanged();
 }
@@ -745,6 +756,7 @@ void RpnEngine::saveSessionState() const
     s.setValue("session/historyText", m_historyText);
     s.setValue("session/formatMode", m_formatMode);
     s.setValue("session/precision", m_precision);
+    s.setValue("session/numberBase", m_numberBase);
     s.setValue("session/lastX", m_lastX);
     s.setValue("session/hasLastX", m_hasLastX);
 
@@ -771,6 +783,7 @@ void RpnEngine::loadSessionState()
     QSettings s("marek2001", "RpnCalcQuick");
     setFormatMode(s.value("session/formatMode", m_formatMode).toInt());
     setPrecision(s.value("session/precision", m_precision).toInt());
+    setNumberBase(s.value("session/numberBase", m_numberBase).toInt());
     setAlwaysOnTop(s.value("ui/alwaysOnTop", m_alwaysOnTop).toBool());
     setThemeMode(s.value("ui/themeMode", m_themeMode).toInt());
     setStackRatio(s.value("ui/stackRatio", m_stackRatio).toDouble());

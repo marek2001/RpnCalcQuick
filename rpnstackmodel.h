@@ -20,6 +20,14 @@ public:
     };
     Q_ENUM(NumberFormat)
 
+    enum NumberBase {
+        Decimal = 0,
+        Hexadecimal = 1,
+        Binary = 2,
+        Octal = 3
+    };
+    Q_ENUM(NumberBase)
+
     explicit RpnStackModel(QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
@@ -48,10 +56,12 @@ public:
     Q_INVOKABLE bool setValueAt(int row, const QString &text);
 
     // --- STATIC PARSER ---
-    static double parseInput(const QString &text, bool *ok = nullptr);
+    static double parseInput(const QString &text, bool *ok = nullptr, int base = Decimal);
 
     // --- FORMATTING ---
     void setNumberFormat(int mode, int precision);
+    void setNumberBase(int base);
+    int numberBase() const { return static_cast<int>(m_base); }
     QString formatValue(double v) const;
 
 private:
@@ -59,4 +69,5 @@ private:
 
     NumberFormat m_mode = Scientific;
     int m_precision = 6;
+    NumberBase m_base = Decimal;
 };

@@ -3,9 +3,13 @@ import QtQuick
 // Handles number display formatting with digit grouping
 QtObject {
     id: formatter
+    property int numberBase: 0 // 0=DEC, 1=HEX, 2=BIN, 3=OCT
     
     function formatNumber(raw) {
         if (!raw || raw.trim() === "") return "";
+        if (numberBase === 1) return "0x" + raw.toUpperCase();
+        if (numberBase === 2) return "0b" + raw;
+        if (numberBase === 3) return "0o" + raw;
         
         const locale = Qt.locale();
         const sep = locale.groupSeparator;

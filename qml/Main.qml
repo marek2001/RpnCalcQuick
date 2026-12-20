@@ -32,16 +32,19 @@ ApplicationWindow {
     RpnEngine {
         id: rpn
         onErrorOccurred: (msg) => ui.showToast(msg)
+        onNumberBaseChanged: inputHandler.clear()
     }
 
     InputHandler {
         id: inputHandler
         decimalSeparator: rpn.decimalSeparator
+        numberBase: rpn.numberBase
         onValidationFailed: (msg) => ui.showToast(msg)
     }
     
     DisplayFormatter {
         id: displayFormatter
+        numberBase: rpn.numberBase
     }
     
     KeyboardController {
@@ -408,6 +411,7 @@ ApplicationWindow {
         canRedo: rpn.canRedo
         hasLastX: rpn.hasLastX
         lastXDisplay: rpn.lastXDisplay
+        numberBase: rpn.numberBase
         stackRatio: rpn.stackRatio
 
         onInputTextChanged: {
@@ -432,6 +436,9 @@ ApplicationWindow {
         onRollDownRequest: commandDispatcher.doOp(keepFocus, rpn.rollDown)
         onRollUpRequest: commandDispatcher.doOp(keepFocus, rpn.rollUp)
         onLastXRequest: keepFocus(function() { rpn.pushLastX() })
+        onSumStackRequest: commandDispatcher.doOp(keepFocus, rpn.sumStack)
+        onAvgStackRequest: commandDispatcher.doOp(keepFocus, rpn.avgStack)
+        onNumberBaseRequested: (base) => { rpn.numberBase = base }
         onHistoryItemActivated: (row) => rpn.pushHistoryResult(row)
         onStackRatioChangedByUser: (ratio) => rpn.stackRatio = ratio
 
@@ -575,11 +582,19 @@ ApplicationWindow {
     Shortcut { sequence: "s"; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping;
         onActivated: ui.simulatePress("s") }
     Shortcut { sequence: "c"; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping;
-        onActivated: ui.simulatePress("c") }
+        onActivated: rpn.numberBase === 1 ? commandDispatcher.execute("C", keepFocus) : ui.simulatePress("c") }
     Shortcut { sequence: "n"; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping;
         onActivated: ui.simulatePress("n") }
     Shortcut { sequence: "d"; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping;
-        onActivated: ui.simulatePress("d") }
+        onActivated: rpn.numberBase === 1 ? commandDispatcher.execute("D", keepFocus) : ui.simulatePress("d") }
+    Shortcut { sequence: "a"; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping && rpn.numberBase === 1;
+        onActivated: commandDispatcher.execute("A", keepFocus) }
+    Shortcut { sequence: "b"; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping && rpn.numberBase === 1;
+        onActivated: commandDispatcher.execute("B", keepFocus) }
+    Shortcut { sequence: "e"; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping && rpn.numberBase === 1;
+        onActivated: commandDispatcher.execute("E", keepFocus) }
+    Shortcut { sequence: "f"; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping && rpn.numberBase === 1;
+        onActivated: commandDispatcher.execute("F", keepFocus) }
     Shortcut { sequence: "x"; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping;
         onActivated: ui.simulatePress("x") }
     Shortcut { sequence: "r"; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping;

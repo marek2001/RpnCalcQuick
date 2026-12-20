@@ -21,6 +21,7 @@ Item {
     property bool canRedo: false
     property bool hasLastX: false
     property string lastXDisplay: ""
+    property int numberBase: 0 // 0=DEC, 1=HEX, 2=BIN, 3=OCT
     property real stackRatio: 0.70
 
     property var stackChangeCallback: null
@@ -44,6 +45,9 @@ Item {
     signal rollDownRequest()
     signal rollUpRequest()
     signal lastXRequest()
+    signal sumStackRequest()
+    signal avgStackRequest()
+    signal numberBaseRequested(int base)
     signal clearAllRequest()
     signal clearHistoryRequest()
     signal historyItemActivated(int index)
@@ -131,8 +135,21 @@ Item {
             MouseArea { anchors.fill: parent; onClicked: root.forceActiveFocus() }
 
             Text {
+                id: baseBadge
+                anchors.left: parent.left; anchors.leftMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.numberBase !== 0
+                text: root.numberBase === 1 ? "HEX" : (root.numberBase === 2 ? "BIN" : (root.numberBase === 3 ? "OCT" : ""))
+                font.family: "Monospace"; font.pointSize: 9; font.bold: true
+                color: root.palette.highlight
+            }
+
+            Text {
                 id: displayLabel
-                anchors.fill: parent; anchors.margins: 10
+                anchors.left: baseBadge.visible ? baseBadge.right : parent.left
+                anchors.leftMargin: 10
+                anchors.right: parent.right; anchors.rightMargin: 10
+                anchors.top: parent.top; anchors.bottom: parent.bottom
                 text: root.displayText
                 font.family: "Monospace"; font.pointSize: 20
                 horizontalAlignment: Text.AlignRight; verticalAlignment: Text.AlignVCenter
@@ -149,6 +166,18 @@ Item {
             Button { text: "↶"; Layout.fillWidth: true; enabled: root.canUndo; onClicked: root.undoRequest() }
             Button { text: "↷"; Layout.fillWidth: true; enabled: root.canRedo; onClicked: root.redoRequest() }
             Button { text: "CLR"; Layout.fillWidth: true; onClicked: root.clearAllRequest() }
+        }
+
+        // Base Mode & Stack Aggregation Bar
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 2
+            ToolButton { text: "DEC"; checkable: true; checked: root.numberBase === 0; Layout.fillWidth: true; onClicked: root.numberBaseRequested(0) }
+            ToolButton { text: "HEX"; checkable: true; checked: root.numberBase === 1; Layout.fillWidth: true; onClicked: root.numberBaseRequested(1) }
+            ToolButton { text: "BIN"; checkable: true; checked: root.numberBase === 2; Layout.fillWidth: true; onClicked: root.numberBaseRequested(2) }
+            ToolButton { text: "OCT"; checkable: true; checked: root.numberBase === 3; Layout.fillWidth: true; onClicked: root.numberBaseRequested(3) }
+            ToolButton { text: "Σ"; ToolTip.visible: hovered; ToolTip.text: "Sum all stack items"; Layout.fillWidth: true; enabled: stackList.count > 0; onClicked: root.sumStackRequest() }
+            ToolButton { text: "avg"; ToolTip.visible: hovered; ToolTip.text: "Average of all stack items"; Layout.fillWidth: true; enabled: stackList.count > 0; onClicked: root.avgStackRequest() }
         }
 
         // SplitView
@@ -404,6 +433,25 @@ Item {
                     }
                 }
             }        }
+
+        // Hex Digits Row (visible in HEX mode)
+        RowLayout {
+            visible: root.numberBase === 1
+            Layout.fillWidth: true
+            Layout.leftMargin: 6
+            Layout.rightMargin: 6
+            Layout.topMargin: 6
+            spacing: 6
+            Repeater {
+                model: ["A", "B", "C", "D", "E", "F"]
+                delegate: Button {
+                    text: modelData
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 30
+                    onClicked: root.keypadAction({ label: modelData, type: "char", value: modelData })
+                }
+            }
+        }
 
         // Keypad
         GridLayout {

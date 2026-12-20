@@ -292,6 +292,42 @@ private slots:
         engine.pushConstant("unknown");
         QCOMPARE(errorSpy.count(), 1);
     }
+
+    void numberBaseModes()
+    {
+        // Explicit prefixes work regardless of current base
+        bool ok = false;
+        QCOMPARE(RpnStackModel::parseInput("0xFF", &ok), 255.0);
+        QVERIFY(ok);
+        QCOMPARE(RpnStackModel::parseInput("0b1010", &ok), 10.0);
+        QVERIFY(ok);
+        QCOMPARE(RpnStackModel::parseInput("0o77", &ok), 63.0);
+        QVERIFY(ok);
+        QCOMPARE(RpnStackModel::parseInput("-0x10", &ok), -16.0);
+        QVERIFY(ok);
+
+        // Active base parsing and display formatting
+        RpnEngine engine;
+        engine.setNumberBase(RpnStackModel::Hexadecimal);
+        QVERIFY(engine.enter("2A"));
+        QCOMPARE(engine.topAsString(), QStringLiteral("0x2A"));
+
+        engine.setNumberBase(RpnStackModel::Binary);
+        QCOMPARE(engine.topAsString(), QStringLiteral("0b101010"));
+        QVERIFY(engine.enter("100"));
+        QCOMPARE(engine.topAsString(), QStringLiteral("0b100"));
+
+        engine.setNumberBase(RpnStackModel::Octal);
+        QCOMPARE(engine.topAsString(), QStringLiteral("0o4"));
+        QVERIFY(engine.enter("10"));
+        QCOMPARE(engine.topAsString(), QStringLiteral("0o10"));
+
+        engine.setNumberBase(RpnStackModel::Decimal);
+        QCOMPARE(engine.topAsString(), QStringLiteral("8"));
+
+        engine.sumStack(); // 42 + 4 + 8 = 54
+        QCOMPARE(engine.topAsString(), QStringLiteral("54"));
+    }
 };
 
 QTEST_MAIN(TestRpnEngine)

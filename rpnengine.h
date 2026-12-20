@@ -12,6 +12,7 @@ class RpnEngine : public QObject
     Q_PROPERTY(RpnStackModel* stackModel READ stackModel CONSTANT)
     Q_PROPERTY(int formatMode READ formatMode WRITE setFormatMode NOTIFY formatModeChanged)
     Q_PROPERTY(int precision READ precision WRITE setPrecision NOTIFY precisionChanged)
+    Q_PROPERTY(int numberBase READ numberBase WRITE setNumberBase NOTIFY numberBaseChanged)
     Q_PROPERTY(RpnHistoryModel* historyModel READ historyModel CONSTANT)
     Q_PROPERTY(QString historyText READ historyText NOTIFY historyTextChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY canUndoChanged)
@@ -34,6 +35,7 @@ public:
 
     int formatMode() const { return m_formatMode; }
     int precision() const { return m_precision; }
+    int numberBase() const { return m_numberBase; }
     QString historyText() const { return m_historyText; }
     bool hasLastX() const { return m_hasLastX; }
     QString lastXDisplay() const;
@@ -116,6 +118,7 @@ signals:
     void errorOccurred(const QString &message);
     void formatModeChanged();
     void precisionChanged();
+    void numberBaseChanged();
     void historyTextChanged();
     void canUndoChanged();
     void canRedoChanged();
@@ -129,6 +132,7 @@ signals:
 public slots:
     void setFormatMode(int mode);
     void setPrecision(int p);
+    void setNumberBase(int base);
     void setAlwaysOnTop(bool onTop);
     void setThemeMode(int mode);
     void setStackRatio(double ratio);
@@ -146,6 +150,7 @@ private:
     
     int m_formatMode = RpnStackModel::Simple;
     int m_precision  = 15;
+    int m_numberBase = RpnStackModel::Decimal;
     double m_lastX = 0.0;
     bool m_hasLastX = false;
     bool m_alwaysOnTop = false;

@@ -16,7 +16,8 @@ Designed to be lightweight and keyboard-friendly, it fits perfectly on your desk
 ### Core Functionality
 * **RPN Logic:** Classic stack-based calculation method (no parentheses needed).
 * **Dynamic Stack:** View calculations in real-time. Supports scrolling, moving items, removing entries, **swap** (`x↔y`), **roll** (`roll↓`/`roll↑`), and **LASTx** (with live value preview in tooltip).
-* **Stack Aggregations & Memory:** One-click `Σ` (sum), `avg`, `min`, `max`, physics constants (`c`, `h`, `G`, `Nₐ`, `kB`, `g`), and persistent memory registers (`M0`–`M9` with `STO`/`RCL`/`CLR`) via the `Stack` menu.
+* **Stack Aggregations & Memory:** One-click `Σ` (sum) and `avg` buttons on the toolbar (plus `min`/`max` under the `Stack` menu), physics constants (`c`, `h`, `G`, `Nₐ`, `kB`, `g`), and persistent memory registers (`M0`–`M9` with `STO`/`RCL`/`CLR`).
+* **Programmer Base Modes:** Switch between **DEC / HEX / BIN / OCT** directly from the mode bar (supports `0x`/`0b`/`0o` prefixes and shows an `A–F` row in `HEX` mode).
 * **Undo / Redo:** Full undo/redo support across operations, constants, in-place stack edits, moves, and removals.
 * **Precision Control:**
     * **Scientific:** Standard scientific notation (e.g., `1.23 * 10^5`; omits `* 10^0` when exponent is `0`).

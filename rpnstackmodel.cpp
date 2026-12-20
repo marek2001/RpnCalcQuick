@@ -21,7 +21,7 @@ QHash<int, QByteArray> RpnStackModel::roleNames() const
 }
 
 // --- PARSING ---
-double RpnStackModel::parseInput(const QString &text, bool *ok)
+double RpnStackModel::parseInput(const QString &text, bool *ok, int base)
 {
     QString t = text.trimmed();
     if (t.isEmpty()) {
@@ -29,14 +29,59 @@ double RpnStackModel::parseInput(const QString &text, bool *ok)
         return 0.0;
     }
 
-    // 1. CRITICAL CLEANUP:
-    // QLocale::c() accepts ONLY dots. If commas remain, E-notation parsing will fail.
-    t.replace(',', '.');
-    
-    // Remove ALL spaces (regular and non-breaking), 
-    // because "1.23 E 5" is invalid for toDouble().
+    // Remove ALL spaces (regular and non-breaking)
     t.remove(' ');
     t.remove(QChar(0xA0)); // U+00A0 (Non-breaking space)
+
+    // Detect explicit base prefixes (0x, 0b, 0o) with optional sign
+    int explicitRadix = 0;
+    QString numPart = t;
+    bool negative = false;
+    if (numPart.startsWith('-')) {
+        negative = true;
+        numPart.remove(0, 1);
+    } else if (numPart.startsWith('+')) {
+        numPart.remove(0, 1);
+    }
+
+    if (numPart.startsWith("0x", Qt::CaseInsensitive)) {
+        explicitRadix = 16;
+        numPart = numPart.mid(2);
+    } else if (numPart.startsWith("0b", Qt::CaseInsensitive)) {
+        explicitRadix = 2;
+        numPart = numPart.mid(2);
+    } else if (numPart.startsWith("0o", Qt::CaseInsensitive)) {
+        explicitRadix = 8;
+        numPart = numPart.mid(2);
+    }
+
+    int radix = explicitRadix;
+    if (radix == 0) {
+        if (base == Hexadecimal) radix = 16;
+        else if (base == Binary) radix = 2;
+        else if (base == Octal) radix = 8;
+    }
+
+    if (radix != 0) {
+        bool status = false;
+        if (numPart.isEmpty()) {
+            if (ok) *ok = false;
+            return 0.0;
+        }
+        const qulonglong raw = numPart.toULongLong(&status, radix);
+        if (!status) {
+            if (ok) *ok = false;
+            return 0.0;
+        }
+        const double v = negative ? -static_cast<double>(raw) : static_cast<double>(raw);
+        status = std::isfinite(v);
+        if (ok) *ok = status;
+        return status ? v : 0.0;
+    }
+
+    // Decimal parsing
+    // QLocale::c() accepts ONLY dots. If commas remain, E-notation parsing will fail.
+    t.replace(',', '.');
 
     double v = 0.0;
     bool status = false;
@@ -46,16 +91,9 @@ double RpnStackModel::parseInput(const QString &text, bool *ok)
         const QString aStr = t.left(splitIdx);
         const QString bStr = t.mid(splitIdx + 4); // length of "*10^" is 4
 
-        // Compose format "mantissaEb", e.g. "1.23E5"
-        // Because t.replace() and t.remove() worked earlier, 
-        // aStr already has dots and no spaces.
         QString scientificStr = aStr + "E" + bStr;
-        
         v = QLocale::c().toDouble(scientificStr, &status);
-        
-        // FALLBACK:
-        // If E-notation method fails (e.g. weird format), try old method,
-        // so user doesn't get stuck.
+
         if (!status) {
             bool okA = false, okB = false;
             const double a = QLocale::c().toDouble(aStr, &okA);
@@ -83,6 +121,27 @@ QString RpnStackModel::formatValue(double v) const
 {
     if (std::isnan(v)) return QStringLiteral("NaN");
     if (std::isinf(v)) return v < 0 ? QStringLiteral("-Inf") : QStringLiteral("Inf");
+
+    if (m_base != Decimal) {
+        const bool isNeg = (v < 0.0);
+        const double absV = std::abs(v);
+        if (absV > 9007199254740992.0) { // > 2^53 (exact double integer limit)
+            return QStringLiteral("Overflow");
+        }
+        const qulonglong intVal = static_cast<qulonglong>(absV);
+        int radix = 16;
+        QString prefix = QStringLiteral("0x");
+        if (m_base == Binary) {
+            radix = 2;
+            prefix = QStringLiteral("0b");
+        } else if (m_base == Octal) {
+            radix = 8;
+            prefix = QStringLiteral("0o");
+        }
+        const QString digits = QString::number(intVal, radix).toUpper();
+        return (isNeg && intVal != 0) ? (QStringLiteral("-") + prefix + digits) : (prefix + digits);
+    }
+
     if (v == 0.0) return QStringLiteral("0");
 
     const double absV = std::abs(v);
@@ -173,6 +232,16 @@ void RpnStackModel::setNumberFormat(int mode, int precision)
     m_precision = precision;
 
     if (changed && !m_stack.isEmpty())
+        emit dataChanged(index(0), index(m_stack.size() - 1), { ValueRole });
+}
+
+void RpnStackModel::setNumberBase(int base)
+{
+    if (base < 0 || base > 3) base = 0;
+    const auto newBase = static_cast<NumberBase>(base);
+    if (newBase == m_base) return;
+    m_base = newBase;
+    if (!m_stack.isEmpty())
         emit dataChanged(index(0), index(m_stack.size() - 1), { ValueRole });
 }
 
@@ -290,7 +359,7 @@ bool RpnStackModel::setValueAt(int row, const QString &text)
     if (row < 0 || row >= m_stack.size()) return false;
 
     bool ok = false;
-    double v = parseInput(text, &ok);
+    double v = parseInput(text, &ok, m_base);
     if (!ok) return false;
 
     m_stack[row] = v;

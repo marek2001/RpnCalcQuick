@@ -26,6 +26,9 @@ class RpnEngine : public QObject
     Q_PROPERTY(QString decimalSeparator READ decimalSeparator CONSTANT)
     Q_PROPERTY(bool isKde READ isKde CONSTANT)
     
+public:
+    explicit RpnEngine(QObject *parent = nullptr);
+
     int formatMode() const { return m_formatMode; }
     int precision() const { return m_precision; }
     QString historyText() const { return m_historyText; }
@@ -36,9 +39,6 @@ class RpnEngine : public QObject
     int windowY() const { return m_windowY; }
     int windowWidth() const { return m_windowWidth; }
     int windowHeight() const { return m_windowHeight; }
-    
-public:
-    explicit RpnEngine(QObject *parent = nullptr);
 
     RpnStackModel* stackModel() { return &m_model; }
     RpnHistoryModel* historyModel() { return &m_history; }

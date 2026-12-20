@@ -16,12 +16,26 @@ class RpnEngine : public QObject
     Q_PROPERTY(QString historyText READ historyText NOTIFY historyTextChanged)
     Q_PROPERTY(bool canUndo READ canUndo NOTIFY canUndoChanged)
     Q_PROPERTY(bool canRedo READ canRedo NOTIFY canRedoChanged)
+    Q_PROPERTY(bool hasLastX READ hasLastX NOTIFY lastXChanged)
+    Q_PROPERTY(bool alwaysOnTop READ alwaysOnTop WRITE setAlwaysOnTop NOTIFY alwaysOnTopChanged)
+    Q_PROPERTY(double stackRatio READ stackRatio WRITE setStackRatio NOTIFY stackRatioChanged)
+    Q_PROPERTY(int windowX READ windowX WRITE setWindowX NOTIFY windowGeometryChanged)
+    Q_PROPERTY(int windowY READ windowY WRITE setWindowY NOTIFY windowGeometryChanged)
+    Q_PROPERTY(int windowWidth READ windowWidth WRITE setWindowWidth NOTIFY windowGeometryChanged)
+    Q_PROPERTY(int windowHeight READ windowHeight WRITE setWindowHeight NOTIFY windowGeometryChanged)
     Q_PROPERTY(QString decimalSeparator READ decimalSeparator CONSTANT)
     Q_PROPERTY(bool isKde READ isKde CONSTANT)
     
     int formatMode() const { return m_formatMode; }
     int precision() const { return m_precision; }
     QString historyText() const { return m_historyText; }
+    bool hasLastX() const { return m_hasLastX; }
+    bool alwaysOnTop() const { return m_alwaysOnTop; }
+    double stackRatio() const { return m_stackRatio; }
+    int windowX() const { return m_windowX; }
+    int windowY() const { return m_windowY; }
+    int windowWidth() const { return m_windowWidth; }
+    int windowHeight() const { return m_windowHeight; }
     
 public:
     explicit RpnEngine(QObject *parent = nullptr);
@@ -48,14 +62,21 @@ public:
 
     // Stack ops
     Q_INVOKABLE void dup();
+    Q_INVOKABLE void swap();
+    Q_INVOKABLE void rollDown();
+    Q_INVOKABLE void rollUp();
     Q_INVOKABLE void drop();
     Q_INVOKABLE void clearAll();
+    Q_INVOKABLE void pushLastX();
 
     // Constants
     Q_INVOKABLE void pushPi();
     Q_INVOKABLE void pushE();
 
     Q_INVOKABLE void clearHistory();
+    Q_INVOKABLE bool pushHistoryResult(int row);
+    Q_INVOKABLE bool copyToClipboard(int row = 0) const;
+    Q_INVOKABLE bool pasteFromClipboard();
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
     bool canUndo() const { return !m_undoStack.isEmpty(); }
@@ -79,10 +100,20 @@ signals:
     void historyTextChanged();
     void canUndoChanged();
     void canRedoChanged();
+    void lastXChanged();
+    void alwaysOnTopChanged();
+    void stackRatioChanged();
+    void windowGeometryChanged();
 
 public slots:
     void setFormatMode(int mode);
     void setPrecision(int p);
+    void setAlwaysOnTop(bool onTop);
+    void setStackRatio(double ratio);
+    void setWindowX(int x);
+    void setWindowY(int y);
+    void setWindowWidth(int w);
+    void setWindowHeight(int h);
 
 private:
     RpnStackModel m_model;
@@ -91,10 +122,19 @@ private:
     
     int m_formatMode = RpnStackModel::Simple;
     int m_precision  = 15;
+    double m_lastX = 0.0;
+    bool m_hasLastX = false;
+    bool m_alwaysOnTop = false;
+    double m_stackRatio = 0.70;
+    int m_windowX = -1;
+    int m_windowY = -1;
+    int m_windowWidth = 360;
+    int m_windowHeight = 620;
     
     bool require(int n);
     void error(const QString &msg);
     bool pop2(double &a, double &b);
+    void setLastX(double x);
     void appendHistoryLine(const QString &line);
 
     // Undo/Redo
@@ -102,6 +142,8 @@ private:
     struct EngineState {
         QVector<double> stack;
         QString historyText;
+        double lastX;
+        bool hasLastX;
     };
     EngineState captureState() const;
     void restoreState(const EngineState& s);

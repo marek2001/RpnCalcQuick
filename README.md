@@ -45,6 +45,8 @@ RpnCalcQuick is designed to be used without a mouse.
 | **F2** | Edit selected stack item |
 | **Ctrl + Z** | Undo |
 | **Ctrl + Shift + Z** | Redo |
+| **Ctrl + C** | Copy selected (or top) stack item |
+| **Ctrl + V** | Paste number onto stack |
 
 ### Function Shortcuts (Single Key)
 
@@ -52,6 +54,10 @@ RpnCalcQuick is designed to be used without a mouse.
 | :--- | :--- | :--- |
 | **n** | `neg` | Negate (±) |
 | **d** | `dup` | Duplicate top item |
+| **w** | `swap` | Swap top two items (x↔y) |
+| **[** | `roll↓` | Roll stack down |
+| **]** | `roll↑` | Roll stack up |
+| **l** | `LASTx` | Push last operand |
 | **x** | `drop` | Remove top item |
 | **i** | `inv` | 1/x (Reciprocal) |
 | **s** | `sin` | Sine |

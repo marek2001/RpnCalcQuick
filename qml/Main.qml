@@ -14,6 +14,7 @@ ApplicationWindow {
     minimumHeight: 540
     maximumWidth: 800
     maximumHeight: 1200
+    flags: rpn.alwaysOnTop ? (Qt.Window | Qt.WindowStaysOnTopHint) : Qt.Window
 
     RpnEngine {
         id: rpn
@@ -48,8 +49,23 @@ ApplicationWindow {
         inputHandler: inputHandler
     }
 
-    Component.onCompleted: rpn.loadSessionState()
-    onClosing: rpn.saveSessionState()
+    Component.onCompleted: {
+        rpn.loadSessionState()
+        win.width = rpn.windowWidth
+        win.height = rpn.windowHeight
+        if (rpn.windowX >= 0 && rpn.windowY >= 0) {
+            win.x = rpn.windowX
+            win.y = rpn.windowY
+        }
+        ui.applyExternalStackRatio(rpn.stackRatio)
+    }
+    onClosing: {
+        rpn.windowX = Math.round(win.x)
+        rpn.windowY = Math.round(win.y)
+        rpn.windowWidth = Math.round(win.width)
+        rpn.windowHeight = Math.round(win.height)
+        rpn.saveSessionState()
+    }
     // =========================================================
     // MENU LOGIC: KDE vs OTHERS
     // =========================================================
@@ -96,6 +112,13 @@ ApplicationWindow {
             title: "Edit"
             Action { text: "Undo"; shortcut: "Ctrl+Z"; enabled: rpn.canUndo; onTriggered: rpn.undo() }
             Action { text: "Redo"; shortcut: "Ctrl+Shift+Z"; enabled: rpn.canRedo; onTriggered: rpn.redo() }
+            MenuSeparator { }
+            Action { text: "Copy"; shortcut: "Ctrl+C"; enabled: ui.stackCount > 0; onTriggered: win.copyCurrent() }
+            Action { text: "Paste"; shortcut: "Ctrl+V"; onTriggered: win.pasteNumber() }
+        }
+        Menu {
+            title: "View"
+            Action { text: "Always on Top"; checkable: true; checked: rpn.alwaysOnTop; onTriggered: rpn.alwaysOnTop = !rpn.alwaysOnTop }
         }
         Menu {
             title: "Help"
@@ -147,6 +170,16 @@ ApplicationWindow {
                 Native.MenuItem { text: "Undo"; shortcut: "Ctrl+Z"; enabled: rpn.canUndo; onTriggered: rpn.undo() }
                 Native.MenuItem { text: "Redo"; shortcut: "Ctrl+Shift+Z"; enabled: rpn.canRedo;
                     onTriggered: rpn.redo() }
+                Native.MenuSeparator { }
+                Native.MenuItem { text: "Copy"; shortcut: "Ctrl+C"; enabled: ui.stackCount > 0;
+                    onTriggered: win.copyCurrent() }
+                Native.MenuItem { text: "Paste"; shortcut: "Ctrl+V";
+                    onTriggered: win.pasteNumber() }
+            }
+            Native.Menu {
+                title: "View"
+                Native.MenuItem { text: "Always on Top"; checkable: true; checked: rpn.alwaysOnTop;
+                    onTriggered: rpn.alwaysOnTop = !rpn.alwaysOnTop }
             }
             Native.Menu {
                 title: "Help"
@@ -176,10 +209,13 @@ ApplicationWindow {
         inputText: inputHandler.text
         displayText: displayFormatter.formatNumber(inputHandler.text)
         stackModel: rpn.stackModel
+        historyModel: rpn.historyModel
         historyText: rpn.historyText
         decimalSeparator: rpn.decimalSeparator
         canUndo: rpn.canUndo
         canRedo: rpn.canRedo
+        hasLastX: rpn.hasLastX
+        stackRatio: rpn.stackRatio
 
         onInputTextChanged: {
             if (inputText !== inputHandler.text) {
@@ -199,6 +235,12 @@ ApplicationWindow {
         onPushE: rpn.pushE()
         onUndoRequest: rpn.undo()
         onRedoRequest: rpn.redo()
+        onSwapRequest: commandDispatcher.doOp(keepFocus, rpn.swap)
+        onRollDownRequest: commandDispatcher.doOp(keepFocus, rpn.rollDown)
+        onRollUpRequest: commandDispatcher.doOp(keepFocus, rpn.rollUp)
+        onLastXRequest: keepFocus(function() { rpn.pushLastX() })
+        onHistoryItemActivated: (row) => rpn.pushHistoryResult(row)
+        onStackRatioChangedByUser: (ratio) => rpn.stackRatio = ratio
 
         onClearAllRequest: {
             inputHandler.clear()
@@ -209,6 +251,18 @@ ApplicationWindow {
     }
 
     // --- LOGIC ---
+    function copyCurrent() {
+        const row = (ui.stackCurrentIndex >= 0) ? ui.stackCurrentIndex : 0
+        if (rpn.copyToClipboard(row)) {
+            ui.showToast("Copied to clipboard")
+        }
+    }
+
+    function pasteNumber() {
+        if (!rpn.pasteFromClipboard()) {
+            ui.showToast("Clipboard does not contain a valid number")
+        }
+    }
     function keepFocus(doWork) {
         const prev = win.activeFocusItem;
         doWork();
@@ -339,4 +393,18 @@ ApplicationWindow {
         onActivated: ui.simulatePress("r") }
     Shortcut { sequence: "i"; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping;
         onActivated: ui.simulatePress("i") }
+    Shortcut { sequence: "w"; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping;
+        onActivated: commandDispatcher.execute("swap", keepFocus) }
+    Shortcut { sequence: "l"; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping;
+        onActivated: commandDispatcher.execute("LASTx", keepFocus) }
+    Shortcut { sequence: "["; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping;
+        onActivated: commandDispatcher.execute("roll↓", keepFocus) }
+    Shortcut { sequence: "]"; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping;
+        onActivated: commandDispatcher.execute("roll↑", keepFocus) }
+
+    // 9. Clipboard
+    Shortcut { sequences: [StandardKey.Copy]; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping;
+        onActivated: win.copyCurrent() }
+    Shortcut { sequences: [StandardKey.Paste]; context: Qt.ApplicationShortcut; enabled: win.allowGlobalTyping;
+        onActivated: win.pasteNumber() }
 }

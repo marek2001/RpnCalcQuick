@@ -3,6 +3,8 @@
 #include <cmath>
 #include <numbers>
 #include <QSettings>
+#include <QClipboard>
+#include <QGuiApplication>
 
 QString RpnEngine::topAsString() const
 {
@@ -31,6 +33,7 @@ void RpnEngine::appendHistoryLine(const QString &line)
             m_historyText = lines.join('\n');
         }
     }
+    m_history.prepend(line, kMaxHistoryLines);
     emit historyTextChanged();
 }
 
@@ -41,6 +44,40 @@ void RpnEngine::clearHistory()
     m_history.clear();
     m_historyText.clear();
     emit historyTextChanged();
+}
+
+bool RpnEngine::pushHistoryResult(int row)
+{
+    const QString result = m_history.resultTextAt(row);
+    if (result.isEmpty()) return false;
+    return enter(result);
+}
+
+bool RpnEngine::copyToClipboard(int row) const
+{
+    if (row < 0 || row >= m_model.rowCount()) return false;
+    QClipboard *cb = QGuiApplication::clipboard();
+    if (!cb) return false;
+    const QString val = m_model.data(m_model.index(row), RpnStackModel::ValueRole).toString();
+    cb->setText(val);
+    return true;
+}
+
+bool RpnEngine::pasteFromClipboard()
+{
+    const QClipboard *cb = QGuiApplication::clipboard();
+    if (!cb) return false;
+    const QString text = cb->text().trimmed();
+    if (text.isEmpty()) return false;
+    return enter(text);
+}
+
+void RpnEngine::setLastX(double x)
+{
+    const bool changed = !m_hasLastX || (m_lastX != x);
+    m_lastX = x;
+    m_hasLastX = true;
+    if (changed) emit lastXChanged();
 }
 
 void RpnEngine::error(const QString &msg)
@@ -100,6 +137,7 @@ void RpnEngine::add()
     }
     saveState();
     pop2(a, b);
+    setLastX(b);
     m_model.push(result);
     appendHistoryLine(QString("%1 %2 + -> %3").arg(m_model.formatValue(a), m_model.formatValue(b), topAsString()));
 }
@@ -117,6 +155,7 @@ void RpnEngine::sub()
     }
     saveState();
     pop2(a, b);
+    setLastX(b);
     m_model.push(result);
     appendHistoryLine(QString("%1 %2 - -> %3").arg(m_model.formatValue(a), m_model.formatValue(b), topAsString()));
 }
@@ -134,6 +173,7 @@ void RpnEngine::mul()
     }
     saveState();
     pop2(a, b);
+    setLastX(b);
     m_model.push(result);
     appendHistoryLine(QString("%1 %2 * -> %3").arg(m_model.formatValue(a), m_model.formatValue(b), topAsString()));
 }
@@ -155,6 +195,7 @@ void RpnEngine::div()
     }
     saveState();
     pop2(a, b);
+    setLastX(b);
     m_model.push(result);
     appendHistoryLine(QString("%1 %2 / -> %3").arg(m_model.formatValue(a), m_model.formatValue(b), topAsString()));
 }
@@ -172,6 +213,7 @@ void RpnEngine::pow()
     }
     saveState();
     pop2(a, b);
+    setLastX(b);
     m_model.push(result);
     appendHistoryLine(QString("%1 %2 pow -> %3").arg(m_model.formatValue(a), m_model.formatValue(b), topAsString()));
 }
@@ -195,6 +237,7 @@ void RpnEngine::root()
 
     saveState();
     pop2(base, degree);
+    setLastX(degree);
     m_model.push(result);
     appendHistoryLine(QString("%2 %1 root -> %3").arg(m_model.formatValue(base), m_model.formatValue(degree), topAsString()));
 }
@@ -211,6 +254,7 @@ void RpnEngine::sin()
     }
     saveState();
     m_model.pop(x);
+    setLastX(x);
     m_model.push(result);
     appendHistoryLine(QString("sin(%1) -> %2").arg(m_model.formatValue(x), topAsString()));
 }
@@ -227,6 +271,7 @@ void RpnEngine::cos()
     }
     saveState();
     m_model.pop(x);
+    setLastX(x);
     m_model.push(result);
     appendHistoryLine(QString("cos(%1) -> %2").arg(m_model.formatValue(x), topAsString()));
 }
@@ -236,6 +281,7 @@ void RpnEngine::neg()
     if (!require(1)) return;
     saveState();
     double x; m_model.pop(x);
+    setLastX(x);
     m_model.push(-x);
     appendHistoryLine(QString("neg(%1) -> %2").arg(m_model.formatValue(x), topAsString()));
 }
@@ -256,6 +302,7 @@ void RpnEngine::reciprocal()
     }
     saveState();
     m_model.pop(x);
+    setLastX(x);
     m_model.push(result);
     appendHistoryLine(QString("1/%1 -> %2").arg(m_model.formatValue(x), topAsString()));
 }
@@ -266,6 +313,41 @@ void RpnEngine::dup()
     saveState();
     m_model.dupTop();
     appendHistoryLine(QString("dup -> %1").arg(topAsString()));
+}
+
+void RpnEngine::swap()
+{
+    if (!require(2)) return;
+    saveState();
+    m_model.swapTop();
+    appendHistoryLine(QString("swap -> %1").arg(topAsString()));
+}
+
+void RpnEngine::rollDown()
+{
+    if (!require(2)) return;
+    saveState();
+    m_model.rollDown();
+    appendHistoryLine(QString("roll↓ -> %1").arg(topAsString()));
+}
+
+void RpnEngine::rollUp()
+{
+    if (!require(2)) return;
+    saveState();
+    m_model.rollUp();
+    appendHistoryLine(QString("roll↑ -> %1").arg(topAsString()));
+}
+
+void RpnEngine::pushLastX()
+{
+    if (!m_hasLastX) {
+        error("No LASTx value yet.");
+        return;
+    }
+    saveState();
+    m_model.push(m_lastX);
+    appendHistoryLine(QString("LASTx -> %1").arg(topAsString()));
 }
 
 void RpnEngine::drop()
@@ -393,6 +475,51 @@ void RpnEngine::setPrecision(int p)
     m_model.setNumberFormat(m_formatMode, m_precision);
 }
 
+void RpnEngine::setAlwaysOnTop(bool onTop)
+{
+    if (m_alwaysOnTop == onTop) return;
+    m_alwaysOnTop = onTop;
+    emit alwaysOnTopChanged();
+}
+
+void RpnEngine::setStackRatio(double ratio)
+{
+    const double clamped = qBound(0.05, ratio, 0.95);
+    if (qFuzzyCompare(m_stackRatio, clamped)) return;
+    m_stackRatio = clamped;
+    emit stackRatioChanged();
+}
+
+void RpnEngine::setWindowX(int x)
+{
+    if (m_windowX == x) return;
+    m_windowX = x;
+    emit windowGeometryChanged();
+}
+
+void RpnEngine::setWindowY(int y)
+{
+    if (m_windowY == y) return;
+    m_windowY = y;
+    emit windowGeometryChanged();
+}
+
+void RpnEngine::setWindowWidth(int w)
+{
+    const int clamped = qBound(320, w, 800);
+    if (m_windowWidth == clamped) return;
+    m_windowWidth = clamped;
+    emit windowGeometryChanged();
+}
+
+void RpnEngine::setWindowHeight(int h)
+{
+    const int clamped = qBound(540, h, 1200);
+    if (m_windowHeight == clamped) return;
+    m_windowHeight = clamped;
+    emit windowGeometryChanged();
+}
+
 void RpnEngine::saveState()
 {
     m_undoStack.push_back(captureState());
@@ -424,13 +551,22 @@ void RpnEngine::redo()
 
 RpnEngine::EngineState RpnEngine::captureState() const
 {
-    return { m_model.snapshot(), m_historyText };
+    return { m_model.snapshot(), m_historyText, m_lastX, m_hasLastX };
 }
 
 void RpnEngine::restoreState(const EngineState &s)
 {
     m_model.restore(s.stack);
     m_historyText = s.historyText;
+    if (m_historyText.isEmpty()) {
+        m_history.clear();
+    } else {
+        m_history.setLines(m_historyText.split('\n'));
+    }
+    const bool lastXDidChange = (m_hasLastX != s.hasLastX) || (m_lastX != s.lastX);
+    m_lastX = s.lastX;
+    m_hasLastX = s.hasLastX;
+    if (lastXDidChange) emit lastXChanged();
     emit historyTextChanged();
 }
 
@@ -444,6 +580,14 @@ void RpnEngine::saveSessionState() const
     s.setValue("session/historyText", m_historyText);
     s.setValue("session/formatMode", m_formatMode);
     s.setValue("session/precision", m_precision);
+    s.setValue("session/lastX", m_lastX);
+    s.setValue("session/hasLastX", m_hasLastX);
+    s.setValue("ui/alwaysOnTop", m_alwaysOnTop);
+    s.setValue("ui/stackRatio", m_stackRatio);
+    s.setValue("ui/windowX", m_windowX);
+    s.setValue("ui/windowY", m_windowY);
+    s.setValue("ui/windowWidth", m_windowWidth);
+    s.setValue("ui/windowHeight", m_windowHeight);
 }
 
 void RpnEngine::loadSessionState()
@@ -451,13 +595,31 @@ void RpnEngine::loadSessionState()
     QSettings s("marek2001", "RpnCalcQuick");
     setFormatMode(s.value("session/formatMode", m_formatMode).toInt());
     setPrecision(s.value("session/precision", m_precision).toInt());
+    setAlwaysOnTop(s.value("ui/alwaysOnTop", m_alwaysOnTop).toBool());
+    setStackRatio(s.value("ui/stackRatio", m_stackRatio).toDouble());
+    setWindowX(s.value("ui/windowX", m_windowX).toInt());
+    setWindowY(s.value("ui/windowY", m_windowY).toInt());
+    setWindowWidth(s.value("ui/windowWidth", m_windowWidth).toInt());
+    setWindowHeight(s.value("ui/windowHeight", m_windowHeight).toInt());
 
     const QVariantList list = s.value("session/stack").toList();
     QVector<double> snap;
     for (const QVariant &item : list) snap.push_back(item.toDouble());
     m_model.restore(snap);
 
+    const bool hasLastX = s.value("session/hasLastX", false).toBool();
+    const double lastX = s.value("session/lastX", 0.0).toDouble();
+    const bool lastXDidChange = (m_hasLastX != hasLastX) || (m_lastX != lastX);
+    m_hasLastX = hasLastX;
+    m_lastX = lastX;
+    if (lastXDidChange) emit lastXChanged();
+
     m_historyText = s.value("session/historyText", "").toString();
+    if (m_historyText.isEmpty()) {
+        m_history.clear();
+    } else {
+        m_history.setLines(m_historyText.split('\n'));
+    }
     emit historyTextChanged();
 }
 

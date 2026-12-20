@@ -33,6 +33,8 @@ public:
     bool peek(int offset, double &v) const;
     bool dupTop();
     bool swapTop();
+    bool rollDown();
+    bool rollUp();
     bool dropTop();
     void clearAll();
     

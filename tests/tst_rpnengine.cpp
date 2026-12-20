@@ -150,6 +150,69 @@ private slots:
         }
         const QStringList lines = engine.property("historyText").toString().split('\n');
         QVERIFY(lines.size() <= 200);
+        QVERIFY(engine.historyModel()->rowCount() <= 200);
+    }
+
+    void swapRollAndLastX()
+    {
+        RpnEngine engine;
+        QVERIFY(!engine.hasLastX());
+        QVERIFY(engine.enter("1"));
+        QVERIFY(engine.enter("2"));
+        QVERIFY(engine.enter("3")); // stack: [3, 2, 1]
+
+        engine.swap(); // [2, 3, 1]
+        QCOMPARE(engine.topAsString(), QStringLiteral("2"));
+
+        engine.rollDown(); // [3, 1, 2]
+        QCOMPARE(engine.topAsString(), QStringLiteral("3"));
+
+        engine.rollUp(); // [2, 3, 1]
+        QCOMPARE(engine.topAsString(), QStringLiteral("2"));
+
+        engine.add(); // 3 + 2 = 5, LASTx = 2, stack: [5, 1]
+        QVERIFY(engine.hasLastX());
+        QCOMPARE(engine.topAsString(), QStringLiteral("5"));
+
+        engine.pushLastX(); // stack: [2, 5, 1]
+        QCOMPARE(engine.topAsString(), QStringLiteral("2"));
+
+        engine.undo();
+        QCOMPARE(engine.topAsString(), QStringLiteral("5"));
+    }
+
+    void historyModelAndPushResult()
+    {
+        RpnEngine engine;
+        QVERIFY(engine.enter("6"));
+        QVERIFY(engine.enter("7"));
+        engine.mul(); // newest history row: "6 7 * -> 42"
+        QCOMPARE(engine.historyModel()->rowCount(), 3);
+        const QModelIndex topIdx = engine.historyModel()->index(0);
+        QCOMPARE(engine.historyModel()->data(topIdx, RpnHistoryModel::IsErrorRole).toBool(), false);
+        QCOMPARE(engine.historyModel()->data(topIdx, RpnHistoryModel::ResultTextRole).toString(), QStringLiteral("42"));
+
+        QVERIFY(engine.pushHistoryResult(0));
+        QCOMPARE(engine.stackModel()->rowCount(), 2);
+        QCOMPARE(engine.topAsString(), QStringLiteral("42"));
+    }
+
+    void uiPropertyBounds()
+    {
+        RpnEngine engine;
+        engine.setStackRatio(5.0);
+        QCOMPARE(engine.stackRatio(), 0.95);
+        engine.setStackRatio(-1.0);
+        QCOMPARE(engine.stackRatio(), 0.05);
+
+        engine.setWindowWidth(100);
+        QCOMPARE(engine.windowWidth(), 320);
+        engine.setWindowHeight(2000);
+        QCOMPARE(engine.windowHeight(), 1200);
+
+        QVERIFY(!engine.alwaysOnTop());
+        engine.setAlwaysOnTop(true);
+        QVERIFY(engine.alwaysOnTop());
     }
 };
 

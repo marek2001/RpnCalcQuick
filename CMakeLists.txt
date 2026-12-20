@@ -81,7 +81,7 @@ if(BUILD_TESTING)
                 rpnhistorymodel.h
         )
         target_include_directories(tst_rpnengine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-        target_link_libraries(tst_rpnengine PRIVATE Qt6::Core Qt6::Test)
+        target_link_libraries(tst_rpnengine PRIVATE Qt6::Core Qt6::Gui Qt6::Test)
         add_test(NAME tst_rpnengine COMMAND tst_rpnengine)
     endif()
 endif()

@@ -28,7 +28,11 @@ QtObject {
         "c": "cos",
         "d": "dup",
         "x": "drop",
-        "i": "1/x"
+        "i": "1/x",
+        "w": "swap",
+        "l": "LASTx",
+        "[": "roll↓",
+        "]": "roll↑"
     })
     
     function handleKeyEvent(event, isEditing) {

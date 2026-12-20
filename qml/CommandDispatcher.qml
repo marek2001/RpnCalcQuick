@@ -70,6 +70,18 @@ QtObject {
             case "cos":
                 doOp(keepFocusFn, rpnEngine.cos);
                 break;
+            case "swap":
+                doOp(keepFocusFn, rpnEngine.swap);
+                break;
+            case "roll↓":
+                doOp(keepFocusFn, rpnEngine.rollDown);
+                break;
+            case "roll↑":
+                doOp(keepFocusFn, rpnEngine.rollUp);
+                break;
+            case "LASTx":
+                keepFocusFn(function() { rpnEngine.pushLastX(); });
+                break;
         }
     }
     

@@ -219,6 +219,24 @@ bool RpnStackModel::swapTop()
     return true;
 }
 
+bool RpnStackModel::rollDown()
+{
+    if (m_stack.size() < 2) return false;
+    const double top = m_stack.takeFirst();
+    m_stack.append(top);
+    emit dataChanged(index(0), index(m_stack.size() - 1), { ValueRole });
+    return true;
+}
+
+bool RpnStackModel::rollUp()
+{
+    if (m_stack.size() < 2) return false;
+    const double bottom = m_stack.takeLast();
+    m_stack.prepend(bottom);
+    emit dataChanged(index(0), index(m_stack.size() - 1), { ValueRole });
+    return true;
+}
+
 bool RpnStackModel::dropTop()
 {
     if (m_stack.isEmpty()) return false;

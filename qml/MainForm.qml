@@ -14,10 +14,13 @@ Item {
 
     // ===== API =====
     property var stackModel: null
+    property var historyModel: null
     property string historyText: ""
     property string decimalSeparator: "."
     property bool canUndo: false
     property bool canRedo: false
+    property bool hasLastX: false
+    property real stackRatio: 0.70
 
     property var stackChangeCallback: null
     property string inputText: ""
@@ -36,14 +39,21 @@ Item {
     signal pushE()
     signal undoRequest()
     signal redoRequest()
+    signal swapRequest()
+    signal rollDownRequest()
+    signal rollUpRequest()
+    signal lastXRequest()
     signal clearAllRequest()
     signal clearHistoryRequest()
+    signal historyItemActivated(int index)
+    signal stackRatioChangedByUser(real ratio)
     signal stackRemoveRequest(int index)
     signal stackMoveRequest(int delta)
     signal stackValueSet(int row, string text)
 
     function forceInputFocus() { root.forceActiveFocus() }
     function ensureStackVisible(idx) { stackList.positionViewAtIndex(idx, ListView.Visible) }
+    function applyExternalStackRatio(ratio) { panes.stackRatio = ratio; panes.applyRatio() }
     function showToast(msg) { toast.show(msg) }
     function focusKeypad() { keypad.focusFirst() }
 
@@ -145,7 +155,7 @@ Item {
             id: panes
             Layout.fillWidth: true; Layout.fillHeight: true; orientation: Qt.Vertical; clip: true
             handle: Rectangle { implicitHeight: root.splitHandleH; color: panes.palette.mid; opacity: 0.6; radius: 4 }
-            property real stackRatio: 0.70
+            property real stackRatio: root.stackRatio
             property bool applying: false
             function applyRatio() {
                 applying = true
@@ -163,7 +173,16 @@ Item {
             }
             onHeightChanged: applyRatio()
             Component.onCompleted: Qt.callLater(applyRatio)
-            Timer { id: sampleRatio; interval: 0; repeat: false; onTriggered: { if (panes.applying) return; const available = Math.max(1, panes.height - root.splitHandleH); panes.stackRatio = Math.max(0.05, Math.min(0.95, stackFrame.height / available)) } }
+            Timer {
+                id: sampleRatio; interval: 0; repeat: false
+                onTriggered: {
+                    if (panes.applying) return
+                    const available = Math.max(1, panes.height - root.splitHandleH)
+                    const nextRatio = Math.max(0.05, Math.min(0.95, stackFrame.height / available))
+                    panes.stackRatio = nextRatio
+                    root.stackRatioChangedByUser(nextRatio)
+                }
+            }
             Connections { target: stackFrame; function onHeightChanged() { sampleRatio.restart() } }
             Connections { target: historyFrame; function onHeightChanged() { sampleRatio.restart() } }
 
@@ -286,12 +305,17 @@ Item {
                         }
                         // Arrows Panel
                         Rectangle {
-                            id: arrowsPanel; Layout.preferredWidth: 48; Layout.fillHeight: true; color: stackFrame.palette.window
+                            id: arrowsPanel; Layout.preferredWidth: 52; Layout.fillHeight: true; color: stackFrame.palette.window
                             Rectangle { width: 1; anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; color: stackFrame.palette.mid }
                             ColumnLayout {
-                                anchors.fill: parent; anchors.margins: 6; spacing: 6
-                                ToolButton { text: "▲"; Layout.fillWidth: true; enabled: stackList.currentIndex > 0; onClicked: root.stackMoveRequest(-1) }
-                                ToolButton { text: "▼"; Layout.fillWidth: true; enabled: stackList.currentIndex >= 0 && stackList.currentIndex < stackList.count - 1; onClicked: root.stackMoveRequest(+1) }
+                                anchors.fill: parent; anchors.margins: 4; spacing: 4
+                                ToolButton { text: "▲"; ToolTip.visible: hovered; ToolTip.text: "Move selected up (Shift+Up)"; Layout.fillWidth: true; enabled: stackList.currentIndex > 0; onClicked: root.stackMoveRequest(-1) }
+                                ToolButton { text: "▼"; ToolTip.visible: hovered; ToolTip.text: "Move selected down (Shift+Down)"; Layout.fillWidth: true; enabled: stackList.currentIndex >= 0 && stackList.currentIndex < stackList.count - 1; onClicked: root.stackMoveRequest(+1) }
+                                MenuSeparator { Layout.fillWidth: true }
+                                ToolButton { text: "x↔y"; ToolTip.visible: hovered; ToolTip.text: "Swap top two (w)"; Layout.fillWidth: true; enabled: stackList.count >= 2; onClicked: root.swapRequest() }
+                                ToolButton { text: "↓"; ToolTip.visible: hovered; ToolTip.text: "Roll stack down ([)"; Layout.fillWidth: true; enabled: stackList.count >= 2; onClicked: root.rollDownRequest() }
+                                ToolButton { text: "↑"; ToolTip.visible: hovered; ToolTip.text: "Roll stack up (])"; Layout.fillWidth: true; enabled: stackList.count >= 2; onClicked: root.rollUpRequest() }
+                                ToolButton { text: "LX"; ToolTip.visible: hovered; ToolTip.text: "Push LASTx (l)"; Layout.fillWidth: true; enabled: root.hasLastX; onClicked: root.lastXRequest() }
                                 Item { Layout.fillHeight: true }
                             }
                         }
@@ -315,23 +339,23 @@ Item {
                     RowLayout {
                         Layout.fillWidth: true
                         Label { text: "History"; opacity: 0.85 }
+                        Label { text: "(double-click to push)"; opacity: 0.45; font.pointSize: 8 }
                         Item { Layout.fillWidth: true }
                         ToolButton { text: "Clear"; onClicked: root.clearHistoryRequest() }
                     }
 
-                    Flickable {
-                        id: historyFlick
+                    ListView {
+                        id: historyList
                         Layout.fillWidth: true; Layout.fillHeight: true
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
-                        flickableDirection: Flickable.VerticalFlick
-                        contentWidth: width
-                        contentHeight: historyTextDisplay.implicitHeight
+                        model: root.historyModel
+                        spacing: 2
 
                         property bool showHistBars: false
-                        Timer { id: histBarTimer; interval: 700; repeat: false; onTriggered: historyFlick.showHistBars = false }
-                        onContentYChanged: { historyFlick.showHistBars = true; histBarTimer.restart() }
-                        onMovementStarted: { historyFlick.showHistBars = true; histBarTimer.restart() }
+                        Timer { id: histBarTimer; interval: 700; repeat: false; onTriggered: historyList.showHistBars = false }
+                        onContentYChanged: { historyList.showHistBars = true; histBarTimer.restart() }
+                        onMovementStarted: { historyList.showHistBars = true; histBarTimer.restart() }
                         onMovementEnded: histBarTimer.restart()
 
                         ScrollBar.vertical: ScrollBar {
@@ -339,24 +363,42 @@ Item {
                             policy: ScrollBar.AsNeeded
                             hoverEnabled: true
                             z: 100; width: 10; padding: 2
-                            readonly property bool needed: historyFlick.contentHeight > historyFlick.height + 1
+                            readonly property bool needed: historyList.contentHeight > historyList.height + 1
                             visible: needed
-                            opacity: (needed && (historyFlick.showHistBars || pressed || hovered)) ? 1 : 0
+                            opacity: (needed && (historyList.showHistBars || pressed || hovered)) ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 140 } }
                         }
-                        
 
-                        TextEdit {
-                            id: historyTextDisplay
-                            x: 0; y: 0
-                            text: root.historyText
-                            readOnly: true
-                            selectByMouse: true
-                            width: parent.width
-                            wrapMode: TextEdit.Wrap
+                        delegate: Rectangle {
+                            id: histRow
+                            width: historyList.width
+                            height: histLabel.implicitHeight + 6
+                            radius: 4
+                            readonly property bool reusable: model.resultText !== ""
+                            color: histHover.hovered && histRow.reusable
+                                   ? Qt.lighter(historyFrame.palette.highlight, 1.6)
+                                   : "transparent"
+                            opacity: histHover.hovered && histRow.reusable ? 0.35 : 1.0
 
-                            font.family: "Monospace"
-                            color: historyFrame.palette.text
+                            HoverHandler { id: histHover }
+
+                            Text {
+                                id: histLabel
+                                anchors.left: parent.left; anchors.leftMargin: 4
+                                anchors.right: parent.right; anchors.rightMargin: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: model.text
+                                wrapMode: Text.Wrap
+                                font.family: "Monospace"
+                                color: model.isError ? "#d9534f" : historyFrame.palette.text
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: histRow.reusable
+                                cursorShape: histRow.reusable ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onDoubleClicked: root.historyItemActivated(index)
+                            }
                         }
                     }
                 }

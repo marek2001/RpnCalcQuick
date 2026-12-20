@@ -1,5 +1,5 @@
-import QtQuick 2.15
-import QtQuick.Controls 2.15
+import QtQuick
+import QtQuick.Controls
 import Qt.labs.platform as Native
 import RpnCalc.Backend
 import QtQml
@@ -193,7 +193,7 @@ ApplicationWindow {
         
         onStackRemoveRequest: (idx) => removeStackAt(idx)
         onStackMoveRequest: (delta) => moveSelectedStack(delta)
-        onStackValueSet: (row, text) => rpn.stackModel.setValueAt(row, text)
+        onStackValueSet: (row, text) => rpn.modifyStackValue(row, text)
 
         onPushPi: rpn.pushPi()
         onPushE: rpn.pushE()
@@ -218,45 +218,15 @@ ApplicationWindow {
     }
 
     function handleKeypadTrigger(k) {
-        switch (k.type) {
-            case "char":
-                keepFocus(function() {
-                    if (k.value === "DECIMAL") {
-                        inputHandler.appendChar(rpn.decimalSeparator);
-                    } else {
-                        inputHandler.appendChar(k.value);
-                    }
-                });
-                break;
-            case "back":
-                keepFocus(function() { inputHandler.backspace(); });
-                break;
-            case "enter":
-                commandDispatcher.doEnter(keepFocus);
-                break;
-            case "op":
-                if (k.value === "add") commandDispatcher.doOp(keepFocus, rpn.add);
-                else if (k.value === "sub") commandDispatcher.doOp(keepFocus, rpn.sub);
-                else if (k.value === "mul") commandDispatcher.doOp(keepFocus, rpn.mul);
-                else if (k.value === "div") commandDispatcher.doOp(keepFocus, rpn.div);
-                else if (k.value === "pow") commandDispatcher.doOp(keepFocus, rpn.pow);
-                else if (k.value === "root") commandDispatcher.doOp(keepFocus, rpn.root);
-                break;
-            case "fn":
-                if (k.value === "neg") commandDispatcher.doOp(keepFocus, rpn.neg);
-                else if (k.value === "dup") commandDispatcher.doOp(keepFocus, rpn.dup);
-                else if (k.value === "drop") commandDispatcher.doOp(keepFocus, rpn.drop);
-                else if (k.value === "inv") commandDispatcher.doOp(keepFocus, rpn.reciprocal);
-                else if (k.value === "sin") commandDispatcher.doOp(keepFocus, rpn.sin);
-                else if (k.value === "cos") commandDispatcher.doOp(keepFocus, rpn.cos);
-                break;
-        }
+        if (!k) return;
+        const commandKey = (k.type === "char" && k.label === rpn.decimalSeparator) ? "DECIMAL" : k.label;
+        commandDispatcher.execute(commandKey, keepFocus);
     }
 
     function removeStackAt(row) {
         if (row < 0 || row >= ui.stackCount) return
         const cur = ui.stackCurrentIndex
-        rpn.stackModel.removeAt(row)
+        if (!rpn.removeStackAt(row)) return
         if (ui.stackCount === 0) ui.stackCurrentIndex = -1
         else if (cur >= row) ui.stackCurrentIndex = Math.max(0, cur - 1)
         ui.ensureStackVisible(ui.stackCurrentIndex)
@@ -266,9 +236,9 @@ ApplicationWindow {
         const i = ui.stackCurrentIndex
         if (i < 0) return
         if (delta < 0) {
-            if (rpn.stackModel.moveUp(i)) ui.stackCurrentIndex = i - 1
+            if (rpn.moveStackUp(i)) ui.stackCurrentIndex = i - 1
         } else {
-            if (rpn.stackModel.moveDown(i)) ui.stackCurrentIndex = i + 1
+            if (rpn.moveStackDown(i)) ui.stackCurrentIndex = i + 1
         }
         ui.ensureStackVisible(ui.stackCurrentIndex)
     }

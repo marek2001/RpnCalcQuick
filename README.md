@@ -61,8 +61,8 @@ RpnCalcQuick is designed to be used without a mouse.
 ## Requirements
 
 * **C++ Compiler:** C++20 standard required.
-* **Qt Framework:** Version 6.4 or later (Components: `QtQuick`, `QtQuick.Controls`, `Qt.labs.platform`).
-* **CMake:** Version 3.16 or later.
+* **Qt Framework:** Version 6.5 or later (Components: `Quick`, `Qml`, `QuickControls2`, `Widgets`, `Svg`, `Qt.labs.platform`; optional `Test` for unit tests).
+* **CMake:** Version 3.21 or later.
 
 ## Build Instructions
 
@@ -79,6 +79,10 @@ RpnCalcQuick is designed to be used without a mouse.
 4.  Build the application:
     ```bash
     cmake --build .
+    ```
+5.  *(Optional)* Run unit tests (when `Qt6::Test` is installed):
+    ```bash
+    ctest --output-on-failure
     ```
 
 ## Usage Example

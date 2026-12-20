@@ -66,3 +66,22 @@ install(FILES icons/RpnCalcQuickIcon.svg
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
         RENAME appRpnCalcQuick.svg
 )
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Qt6 6.5 COMPONENTS Test QUIET)
+    if(Qt6Test_FOUND)
+        add_executable(tst_rpnengine
+                tests/tst_rpnengine.cpp
+                rpnengine.cpp
+                rpnstackmodel.cpp
+                rpnhistorymodel.cpp
+                rpnengine.h
+                rpnstackmodel.h
+                rpnhistorymodel.h
+        )
+        target_include_directories(tst_rpnengine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+        target_link_libraries(tst_rpnengine PRIVATE Qt6::Core Qt6::Test)
+        add_test(NAME tst_rpnengine COMMAND tst_rpnengine)
+    endif()
+endif()

@@ -68,6 +68,9 @@ public:
     QString decimalSeparator() const { return QLocale::system().decimalPoint(); }
 
     Q_INVOKABLE bool modifyStackValue(int row, const QString &text);
+    Q_INVOKABLE bool removeStackAt(int row);
+    Q_INVOKABLE bool moveStackUp(int row);
+    Q_INVOKABLE bool moveStackDown(int row);
 
 signals:
     void errorOccurred(const QString &message);

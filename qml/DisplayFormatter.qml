@@ -1,4 +1,4 @@
-import QtQuick 2.15
+import QtQuick
 
 // Handles number display formatting with digit grouping
 QtObject {
@@ -13,6 +13,7 @@ QtObject {
         
         // Clean everything that's not a digit, separator, or minus
         let cleaned = raw.replace(/[^0-9.,\-]/g, '');
+        cleaned = cleaned.replace(/[.,]/g, dec);
         let parts = cleaned.split(dec);
         
         // If more than one decimal separator, return original

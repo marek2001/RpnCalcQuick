@@ -81,7 +81,8 @@ double RpnStackModel::parseInput(const QString &text, bool *ok)
 // --- FORMATTING ---
 QString RpnStackModel::formatValue(double v) const
 {
-    if (!std::isfinite(v)) return QStringLiteral("NaN");
+    if (std::isnan(v)) return QStringLiteral("NaN");
+    if (std::isinf(v)) return v < 0 ? QStringLiteral("-Inf") : QStringLiteral("Inf");
     if (v == 0.0) return QStringLiteral("0");
 
     const double absV = std::abs(v);
@@ -97,18 +98,18 @@ QString RpnStackModel::formatValue(double v) const
         return s;
     };
 
+    auto formatScientific = [&](int maxDecimals) -> QString {
+        int exp = static_cast<int>(std::floor(std::log10(absV)));
+        double mant = v / std::pow(10.0, exp);
+        int safePrec = qBound(0, maxDecimals, 14);
+        QString mantStr = cleanZerosLocale(loc.toString(mant, 'f', safePrec));
+        return (exp == 0) ? mantStr : QString("%1 * 10^%2").arg(mantStr).arg(exp);
+    };
+
     switch (m_mode) {
-        case Scientific: {
-            int exp = static_cast<int>(std::floor(std::log10(absV)));
-            double mant = v / std::pow(10.0, exp);
-
-            // [FIX] Scientific always has 1 digit before decimal point.
-            // Safe max after decimal is 15 - 1 = 14.
-            int safePrec = qBound(0, m_precision, 14);
-
-            QString mantStr = cleanZerosLocale(loc.toString(mant, 'f', safePrec));
-            return (exp == 0) ? mantStr : QString("%1 * 10^%2").arg(mantStr).arg(exp);
-        }
+        case Scientific:
+            // Scientific always has 1 digit before decimal point (max 14 after).
+            return formatScientific(m_precision);
         case Engineering: {
             int exp = static_cast<int>(std::floor(std::log10(absV)));
             exp = static_cast<int>(std::floor(exp / 3.0)) * 3; // Floor exponent to multiple of 3
@@ -131,15 +132,9 @@ QString RpnStackModel::formatValue(double v) const
         }
         case Simple:
         default: {
-            // [FIX] If number is very large or very small, force scientific notation
+            // If number is very large or very small, fall back to scientific notation
             if (absV >= 1.0e15 || (absV > 0 && absV < 1.0e-15)) {
-                // Call Scientific logic manually (to avoid code duplication, could extract to function,
-                // but here for readability we paste Scientific logic)
-                int exp = static_cast<int>(std::floor(std::log10(absV)));
-                double mant = v / std::pow(10.0, exp);
-                int safePrec = 14; 
-                QString mantStr = cleanZerosLocale(loc.toString(mant, 'f', safePrec));
-                return (exp == 0) ? mantStr : QString("%1 * 10^%2").arg(mantStr).arg(exp);
+                return formatScientific(14);
             }
 
             // Normal mode - max 15 digits
@@ -219,9 +214,8 @@ bool RpnStackModel::dupTop()
 bool RpnStackModel::swapTop()
 {
     if (m_stack.size() < 2) return false;
-    beginResetModel();
     std::swap(m_stack[0], m_stack[1]);
-    endResetModel();
+    emit dataChanged(index(0), index(1), { ValueRole });
     return true;
 }
 
@@ -260,18 +254,16 @@ void RpnStackModel::removeAt(int row)
 bool RpnStackModel::moveUp(int row)
 {
     if (row <= 0 || row >= m_stack.size()) return false;
-    beginResetModel();
     std::swap(m_stack[row], m_stack[row - 1]);
-    endResetModel();
+    emit dataChanged(index(row - 1), index(row), { ValueRole });
     return true;
 }
 
 bool RpnStackModel::moveDown(int row)
 {
     if (row < 0 || row >= m_stack.size() - 1) return false;
-    beginResetModel();
     std::swap(m_stack[row], m_stack[row + 1]);
-    endResetModel();
+    emit dataChanged(index(row), index(row + 1), { ValueRole });
     return true;
 }
 

@@ -50,12 +50,11 @@ public:
 
     // --- FORMATTING ---
     void setNumberFormat(int mode, int precision);
+    QString formatValue(double v) const;
 
 private:
     QVector<double> m_stack; // TOP = index 0
 
     NumberFormat m_mode = Scientific;
     int m_precision = 6;
-
-    QString formatValue(double v) const;
 };

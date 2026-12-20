@@ -1,4 +1,4 @@
-import QtQuick 2.15
+import QtQuick
 
 // Dispatches commands to RPN engine
 QtObject {
@@ -27,6 +27,10 @@ QtObject {
                 
             case "ENTER":
                 doEnter(keepFocusFn);
+                break;
+
+            case "CLEAR":
+                keepFocusFn(function() { inputHandler.clear(); });
                 break;
                 
             case "+":

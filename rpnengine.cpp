@@ -18,11 +18,18 @@ RpnEngine::RpnEngine(QObject *parent) : QObject(parent) {
 
 void RpnEngine::appendHistoryLine(const QString &line)
 {
+    constexpr int kMaxHistoryLines = 200;
+
     if (m_historyText.isEmpty()) {
         m_historyText = line;
     } else {
         // Newest on top
         m_historyText = line + '\n' + m_historyText;
+        QStringList lines = m_historyText.split('\n');
+        if (lines.size() > kMaxHistoryLines) {
+            lines = lines.first(kMaxHistoryLines);
+            m_historyText = lines.join('\n');
+        }
     }
     emit historyTextChanged();
 }
@@ -83,53 +90,90 @@ bool RpnEngine::enter(const QString &text)
 void RpnEngine::add()
 {
     if (!require(2)) return;
+    double a = 0.0, b = 0.0;
+    m_model.peek(1, a);
+    m_model.peek(0, b);
+    const double result = a + b;
+    if (!std::isfinite(result)) {
+        error("Overflow / invalid result.");
+        return;
+    }
     saveState();
-    double a,b; pop2(a,b); 
-    m_model.push(a + b);
-    appendHistoryLine(QString("%1 %2 + -> %3").arg(a).arg(b).arg(topAsString()));
+    pop2(a, b);
+    m_model.push(result);
+    appendHistoryLine(QString("%1 %2 + -> %3").arg(m_model.formatValue(a), m_model.formatValue(b), topAsString()));
 }
 
 void RpnEngine::sub()
 {
     if (!require(2)) return;
+    double a = 0.0, b = 0.0;
+    m_model.peek(1, a);
+    m_model.peek(0, b);
+    const double result = a - b;
+    if (!std::isfinite(result)) {
+        error("Overflow / invalid result.");
+        return;
+    }
     saveState();
-    double a,b; pop2(a,b);
-    m_model.push(a - b);
-    appendHistoryLine(QString("%1 %2 - -> %3").arg(a).arg(b).arg(topAsString()));
+    pop2(a, b);
+    m_model.push(result);
+    appendHistoryLine(QString("%1 %2 - -> %3").arg(m_model.formatValue(a), m_model.formatValue(b), topAsString()));
 }
 
 void RpnEngine::mul()
 {
     if (!require(2)) return;
+    double a = 0.0, b = 0.0;
+    m_model.peek(1, a);
+    m_model.peek(0, b);
+    const double result = a * b;
+    if (!std::isfinite(result)) {
+        error("Overflow / invalid result.");
+        return;
+    }
     saveState();
-    double a,b; pop2(a,b);
-    m_model.push(a * b);
-    appendHistoryLine(QString("%1 %2 * -> %3").arg(a).arg(b).arg(topAsString()));
+    pop2(a, b);
+    m_model.push(result);
+    appendHistoryLine(QString("%1 %2 * -> %3").arg(m_model.formatValue(a), m_model.formatValue(b), topAsString()));
 }
 
 void RpnEngine::div()
 {
     if (!require(2)) return;
-    double b = 0.0;
+    double a = 0.0, b = 0.0;
+    m_model.peek(1, a);
     m_model.peek(0, b);
     if (b == 0.0) {
         error("Division by zero.");
         return;
     }
+    const double result = a / b;
+    if (!std::isfinite(result)) {
+        error("Overflow / invalid result.");
+        return;
+    }
     saveState();
-    double a = 0.0;
     pop2(a, b);
-    m_model.push(a / b);
-    appendHistoryLine(QString("%1 %2 / -> %3").arg(a).arg(b).arg(topAsString()));
+    m_model.push(result);
+    appendHistoryLine(QString("%1 %2 / -> %3").arg(m_model.formatValue(a), m_model.formatValue(b), topAsString()));
 }
 
 void RpnEngine::pow()
 {
     if (!require(2)) return;
+    double a = 0.0, b = 0.0;
+    m_model.peek(1, a);
+    m_model.peek(0, b);
+    const double result = std::pow(a, b);
+    if (!std::isfinite(result)) {
+        error("Invalid power result.");
+        return;
+    }
     saveState();
-    double a,b; pop2(a,b);
-    m_model.push(std::pow(a, b));
-    appendHistoryLine(QString("%1 %2 pow -> %3").arg(a).arg(b).arg(topAsString()));
+    pop2(a, b);
+    m_model.push(result);
+    appendHistoryLine(QString("%1 %2 pow -> %3").arg(m_model.formatValue(a), m_model.formatValue(b), topAsString()));
 }
 
 void RpnEngine::root()
@@ -152,25 +196,39 @@ void RpnEngine::root()
     saveState();
     pop2(base, degree);
     m_model.push(result);
-    appendHistoryLine(QString("%2 %1 root -> %3").arg(base).arg(degree).arg(topAsString()));
+    appendHistoryLine(QString("%2 %1 root -> %3").arg(m_model.formatValue(base), m_model.formatValue(degree), topAsString()));
 }
 
 void RpnEngine::sin()
 {
     if (!require(1)) return;
+    double x = 0.0;
+    m_model.peek(0, x);
+    const double result = std::sin(x);
+    if (!std::isfinite(result)) {
+        error("Invalid sin result.");
+        return;
+    }
     saveState();
-    double x; m_model.pop(x);
-    m_model.push(std::sin(x));
-    appendHistoryLine(QString("sin(%1) -> %2").arg(x).arg(topAsString()));
+    m_model.pop(x);
+    m_model.push(result);
+    appendHistoryLine(QString("sin(%1) -> %2").arg(m_model.formatValue(x), topAsString()));
 }
 
 void RpnEngine::cos()
 {
     if (!require(1)) return;
+    double x = 0.0;
+    m_model.peek(0, x);
+    const double result = std::cos(x);
+    if (!std::isfinite(result)) {
+        error("Invalid cos result.");
+        return;
+    }
     saveState();
-    double x; m_model.pop(x);
-    m_model.push(std::cos(x));
-    appendHistoryLine(QString("cos(%1) -> %2").arg(x).arg(topAsString()));
+    m_model.pop(x);
+    m_model.push(result);
+    appendHistoryLine(QString("cos(%1) -> %2").arg(m_model.formatValue(x), topAsString()));
 }
 
 void RpnEngine::neg()
@@ -179,7 +237,7 @@ void RpnEngine::neg()
     saveState();
     double x; m_model.pop(x);
     m_model.push(-x);
-    appendHistoryLine(QString("neg(%1) -> %2").arg(x).arg(topAsString()));
+    appendHistoryLine(QString("neg(%1) -> %2").arg(m_model.formatValue(x), topAsString()));
 }
 
 void RpnEngine::reciprocal()
@@ -191,10 +249,15 @@ void RpnEngine::reciprocal()
         error("Division by zero (1/x).");
         return;
     }
+    const double result = 1.0 / x;
+    if (!std::isfinite(result)) {
+        error("Overflow / invalid result (1/x).");
+        return;
+    }
     saveState();
     m_model.pop(x);
-    m_model.push(1.0 / x);
-    appendHistoryLine(QString("1/%1 -> %2").arg(x).arg(topAsString()));
+    m_model.push(result);
+    appendHistoryLine(QString("1/%1 -> %2").arg(m_model.formatValue(x), topAsString()));
 }
 
 void RpnEngine::dup()
@@ -259,6 +322,54 @@ bool RpnEngine::modifyStackValue(int row, const QString &text)
 
     const QString newValue = m_model.data(idx, RpnStackModel::ValueRole).toString();
     appendHistoryLine(QStringLiteral("%1 edit -> %2").arg(oldValue, newValue));
+    return true;
+}
+
+bool RpnEngine::removeStackAt(int row)
+{
+    if (row < 0 || row >= m_model.rowCount())
+        return false;
+
+    const QString removedValue = m_model.data(m_model.index(row), RpnStackModel::ValueRole).toString();
+    saveState();
+    m_model.removeAt(row);
+    appendHistoryLine(QStringLiteral("remove #%1 (%2)").arg(row + 1).arg(removedValue));
+    return true;
+}
+
+bool RpnEngine::moveStackUp(int row)
+{
+    if (row <= 0 || row >= m_model.rowCount())
+        return false;
+
+    const QString value = m_model.data(m_model.index(row), RpnStackModel::ValueRole).toString();
+    saveState();
+    if (!m_model.moveUp(row)) {
+        if (!m_undoStack.isEmpty()) {
+            m_undoStack.pop_back();
+            emit canUndoChanged();
+        }
+        return false;
+    }
+    appendHistoryLine(QStringLiteral("move #%1 -> #%2 (%3)").arg(row + 1).arg(row).arg(value));
+    return true;
+}
+
+bool RpnEngine::moveStackDown(int row)
+{
+    if (row < 0 || row >= m_model.rowCount() - 1)
+        return false;
+
+    const QString value = m_model.data(m_model.index(row), RpnStackModel::ValueRole).toString();
+    saveState();
+    if (!m_model.moveDown(row)) {
+        if (!m_undoStack.isEmpty()) {
+            m_undoStack.pop_back();
+            emit canUndoChanged();
+        }
+        return false;
+    }
+    appendHistoryLine(QStringLiteral("move #%1 -> #%2 (%3)").arg(row + 1).arg(row + 2).arg(value));
     return true;
 }
 

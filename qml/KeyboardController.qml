@@ -1,4 +1,4 @@
-import QtQuick 2.15
+import QtQuick
 
 // Maps keyboard events to calculator actions
 QtObject {
@@ -11,9 +11,9 @@ QtObject {
     signal stackEditRequested()
     
     readonly property var keyMap: ({
-        "BACK": "⌫",
-        "ENTER": "ENTER",
-        "CLEAR": "CLEAR",
+        "back": "⌫",
+        "enter": "ENTER",
+        "clear": "CLEAR",
         ".": "DECIMAL",
         ",": "DECIMAL",
         "+": "+",

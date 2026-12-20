@@ -1,4 +1,4 @@
-import QtQuick 2.15
+import QtQuick
 
 // Manages input text state and validation
 QtObject {
@@ -11,6 +11,14 @@ QtObject {
     signal validationFailed(string message)
     
     function appendChar(character) {
+        const isDecimal = (character === "." || character === "," || character === decimalSeparator);
+        if (isDecimal) {
+            if (text.indexOf(".") >= 0 || text.indexOf(",") >= 0 || text.indexOf(decimalSeparator) >= 0) {
+                return false;
+            }
+            text += decimalSeparator;
+            return true;
+        }
         const isDigit = /[0-9]/.test(character);
         if (isDigit) {
             const currentDigits = text.replace(/[^0-9]/g, "").length;

@@ -79,7 +79,7 @@ jobs:
         run: |
           pacman -Sy --noconfirm archlinux-keyring
           pacman -Su --noconfirm
-          pacman -S --noconfirm base-devel cmake git sudo qt6-base qt6-declarative qt6-5compat qt6-shadertools
+          pacman -S --noconfirm base-devel cmake git sudo qt6-base qt6-declarative qt6-5compat qt6-shadertools qt6-svg
 
       - uses: actions/checkout@v4
 
@@ -110,7 +110,7 @@ jobs:
           pacman -Sy --noconfirm archlinux-keyring && pacman -Su --noconfirm
           # file, wget, patchelf are required for linuxdeploy
           pacman -S --noconfirm base-devel cmake git wget file patchelf \
-            qt6-base qt6-declarative qt6-5compat qt6-shadertools qt6-wayland
+            qt6-base qt6-declarative qt6-5compat qt6-shadertools qt6-svg qt6-wayland
 
       - uses: actions/checkout@v4
 

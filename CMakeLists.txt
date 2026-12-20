@@ -4,7 +4,7 @@ project(RpnCalcQuick VERSION 0.9.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Quick Qml QuickControls2 Widgets)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Quick Qml QuickControls2 Widgets Svg)
 
 qt_standard_project_setup()
 
@@ -42,7 +42,7 @@ qt_add_qml_module(appRpnCalcQuick
 )
 
 target_link_libraries(appRpnCalcQuick PRIVATE
-        Qt6::Quick Qt6::Qml Qt6::QuickControls2 Qt6::Widgets
+        Qt6::Quick Qt6::Qml Qt6::QuickControls2 Qt6::Widgets Qt6::Svg
 )
 
 qt_import_qml_plugins(appRpnCalcQuick)

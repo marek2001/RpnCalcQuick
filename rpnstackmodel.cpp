@@ -107,7 +107,7 @@ QString RpnStackModel::formatValue(double v) const
             int safePrec = qBound(0, m_precision, 14);
 
             QString mantStr = cleanZerosLocale(loc.toString(mant, 'f', safePrec));
-            return QString("%1 * 10^%2").arg(mantStr).arg(exp);
+            return (exp == 0) ? mantStr : QString("%1 * 10^%2").arg(mantStr).arg(exp);
         }
         case Engineering: {
             int exp = static_cast<int>(std::floor(std::log10(absV)));
@@ -127,7 +127,7 @@ QString RpnStackModel::formatValue(double v) const
             int safePrec = qBound(0, m_precision, maxDecimals);
 
             QString mantStr = cleanZerosLocale(loc.toString(mant, 'f', safePrec));
-            return QString("%1 * 10^%2").arg(mantStr).arg(exp);
+            return (exp == 0) ? mantStr : QString("%1 * 10^%2").arg(mantStr).arg(exp);
         }
         case Simple:
         default: {
@@ -139,7 +139,7 @@ QString RpnStackModel::formatValue(double v) const
                 double mant = v / std::pow(10.0, exp);
                 int safePrec = 14; 
                 QString mantStr = cleanZerosLocale(loc.toString(mant, 'f', safePrec));
-                return QString("%1 * 10^%2").arg(mantStr).arg(exp);
+                return (exp == 0) ? mantStr : QString("%1 * 10^%2").arg(mantStr).arg(exp);
             }
 
             // Normal mode - max 15 digits
